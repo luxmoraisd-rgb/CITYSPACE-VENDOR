@@ -1,0 +1,197 @@
+.revenue-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(255, 200, 87, 0.16), transparent 45%),
+    radial-gradient(ellipse at 85% 90%, rgba(253, 230, 138, 0.22), transparent 45%),
+    #fcf9f2;
+  color: #14161d;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.revenue-main {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  padding: 12px 32px 18px;
+  overflow: hidden;
+}
+
+.revenue-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  flex: 0 0 150px;
+  margin-bottom: 18px;
+}
+
+.revenue-card {
+  box-sizing: border-box;
+  min-height: 150px;
+  height: 150px;
+  padding: 17px 14px 12px;
+  border: 1px solid var(--analytics-card-border);
+  border-radius: 16px;
+  background: var(--analytics-card-background);
+  box-shadow: 0 18px 44px rgba(20, 22, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.revenue-card--metric {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.revenue-card h3 {
+  margin: 0 0 24px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.revenue-card > strong {
+  display: block;
+  color: #ffffff;
+  font-size: 17px;
+  text-align: center;
+}
+
+.revenue-card-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 45px;
+  margin-top: 2px;
+}
+
+.revenue-card-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #ffd166;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.revenue-card-footer svg {
+  width: 48px;
+  height: 38px;
+  fill: none;
+  stroke: #ffc857;
+  stroke-width: 2;
+}
+
+.revenue-card--service {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.revenue-card--service h3 { margin-bottom: 8px; }
+.revenue-card--service > strong { text-align: left; font-size: 15px; }
+
+.revenue-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 28px 25px 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(78, 83, 94, 0.58) 0%, rgba(60, 65, 76, 0.46) 100%);
+  box-shadow: 0 18px 44px rgba(20, 22, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.revenue-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 3px;
+}
+
+.revenue-panel-header h2 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.revenue-panel-header p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.revenue-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.revenue-range,
+.revenue-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #ffffff;
+  font: inherit;
+  font-size: 10px;
+}
+
+.revenue-range { padding: 0 9px; }
+.revenue-range select { border: 0; outline: 0; background: transparent; color: #ffffff; font: inherit; appearance: none; cursor: pointer; }
+.revenue-range select option { background: #3d424d; color: #ffffff; }
+.revenue-export { padding: 0 10px; cursor: pointer; }
+.revenue-export:hover { background: rgba(255, 200, 87, 0.24); color: #ffd166; }
+.revenue-range:focus-within,
+.revenue-export:focus-visible {
+  outline: 3px solid #ffc857;
+  outline-offset: 2px;
+}
+
+.revenue-chart {
+  width: 100%;
+  height: calc(100% - 72px);
+  min-height: 220px;
+  margin-top: 5px;
+}
+
+@media (max-width: 1050px) {
+  .revenue-main { padding-inline: 22px; }
+  .revenue-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex-basis: 132px; }
+  .revenue-card { height: 132px; min-height: 132px; }
+  .revenue-card h3 { font-size: 12px; }
+}
+
+@media (max-width: 700px) {
+  .revenue-main { padding: 8px 14px 10px; }
+  .revenue-cards { grid-template-columns: repeat(4, minmax(105px, 1fr)); gap: 6px; flex-basis: 112px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: thin; }
+  .revenue-card { height: 112px; min-height: 112px; padding: 10px 7px 8px; }
+  .revenue-card h3 { margin-bottom: 12px; font-size: 10px; }
+  .revenue-card > strong { font-size: 12px; }
+  .revenue-card-footer { height: 32px; }
+  .revenue-card-footer span { font-size: 10px; }
+  .revenue-card-footer svg { width: 30px; }
+  .revenue-panel { padding: 14px 8px 8px; }
+  .revenue-panel-header h2 { margin-bottom: 5px; font-size: 17px; }
+  .revenue-panel-header p { font-size: 10px; }
+  .revenue-chart { height: calc(100% - 48px); min-height: 120px; }
+}

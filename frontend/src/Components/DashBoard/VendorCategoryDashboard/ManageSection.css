@@ -1,0 +1,860 @@
+/* ==========================================================
+   Cityspace Vendor Dashboard — Modern Input & Form Styles
+   ========================================================== */
+
+/* Container & Grid */
+.vm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+  margin-top: 20px;
+}
+
+.vm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vm-wide {
+  grid-column: 1 / -1;
+}
+
+.vm-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Labels */
+.vm-field > label,
+.vm-field-header label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  display: block;
+}
+
+.vm-badge-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffd166;
+  background: rgba(255, 200, 87, 0.22);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Form Controls: Uniform Height, Font, Border, Background */
+.vm-field input:not([type="checkbox"]):not([type="file"]),
+.vm-field select {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+  width: 100%;
+  box-sizing: border-box;
+  line-height: normal;
+  box-shadow: none;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+              background-color 0.2s ease;
+}
+
+.vm-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.vm-field textarea {
+  min-height: 108px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.6;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  box-shadow: none;
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vm-field input::placeholder,
+.vm-field textarea::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 1;
+}
+
+/* Hover & Focus States */
+.vm-field input:not([type="checkbox"]):not([type="file"]):hover,
+.vm-field select:hover,
+.vm-field textarea:hover {
+  border-color: rgba(255, 200, 87, 0.55);
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.vm-field input:not([type="checkbox"]):not([type="file"]):focus,
+.vm-field select:focus,
+.vm-field textarea:focus {
+  outline: none;
+  border-color: #ffc857;
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.24);
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.vm-field input:disabled,
+.vm-field select:disabled,
+.vm-field textarea:disabled {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.55);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Custom Add Row for dynamic tags/items */
+.vm-custom-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  max-width: 520px;
+}
+
+.vm-custom-add-row input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  box-shadow: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.vm-custom-add-row input::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.vm-custom-add-row input:focus {
+  outline: none;
+  border-color: #ffc857;
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.22);
+}
+
+.vm-custom-add-btn {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+/* Custom Chips & Tags */
+.vm-custom-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 4px 8px 4px 0;
+}
+
+.vm-custom-chip .vm-chip {
+  cursor: default;
+  padding-right: 28px;
+}
+
+.vm-custom-chip > button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.vm-custom-chip > button:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* Chips / Checkboxes Group */
+.vm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.vm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.16);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vm-chip:hover {
+  border-color: rgba(255, 200, 87, 0.55);
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.vm-chip.on {
+  background: rgba(255, 200, 87, 0.28);
+  border-color: #ffc857;
+  color: #ffd166;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(255, 200, 87, 0.22);
+}
+
+.vm-chip-icon {
+  flex-shrink: 0;
+}
+
+/* ==========================================================
+   Modern Toggle Switch (iOS / SaaS Style)
+   ========================================================== */
+.vm-toggle-field {
+  padding: 4px 0;
+}
+
+.vm-toggle-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vm-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.28);
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+
+.vm-switch-track.is-on {
+  background-color: #ffc857;
+}
+
+.vm-switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.vm-switch-handle {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vm-switch-track.is-on .vm-switch-handle {
+  transform: translateX(20px);
+}
+
+.vm-toggle-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* ==========================================================
+   Modern Image / File Upload Dropzone
+   ========================================================== */
+.vm-upload-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vm-upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 200, 87, 0.45);
+  border-radius: 14px;
+  padding: 26px 20px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+}
+
+.vm-upload-dropzone:hover,
+.vm-upload-dropzone.is-dragging {
+  border-color: #ffc857;
+  background-color: rgba(255, 200, 87, 0.14);
+  transform: translateY(-1px);
+}
+
+.vm-hidden-file {
+  display: none !important;
+}
+
+.vm-upload-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.vm-upload-icon-bubble {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 200, 87, 0.2);
+  border: 1px solid rgba(255, 200, 87, 0.45);
+  display: grid;
+  place-items: center;
+  color: #ffc857;
+  box-shadow: none;
+  transition: transform 0.2s ease, border-color 0.2s;
+}
+
+.vm-upload-dropzone:hover .vm-upload-icon-bubble {
+  transform: scale(1.08);
+  border-color: #ffc857;
+}
+
+.vm-upload-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vm-upload-title {
+  margin: 0;
+  font-size: 14px;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.vm-upload-title strong {
+  color: #ffd166;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vm-upload-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Image Thumbnails Gallery Grid */
+.vm-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.vm-thumb-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
+}
+
+.vm-thumb-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+  border-color: var(--category-accent, #b66a12);
+}
+
+.vm-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vm-thumb-cover-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--category-accent, #b66a12);
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.vm-thumb-remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.vm-thumb-remove-btn:hover {
+  background: #ef4444;
+  transform: scale(1.12);
+}
+
+.vm-saved-section {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.24);
+}
+
+.vm-saved-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================
+   Modern Opening Hours Input Component (Screenshot 3)
+   ========================================================== */
+.vm-hours-card {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.vm-hours-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.vm-hour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background-color 0.15s ease;
+}
+
+.vm-hour-row:last-child {
+  border-bottom: 0;
+}
+
+.vm-hour-row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.vm-hour-day-badge {
+  width: 54px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  letter-spacing: -0.01em;
+}
+
+.vm-hour-row.is-open-row .vm-hour-day-badge {
+  background-color: rgba(255, 200, 87, 0.26);
+  border: 1px solid rgba(255, 200, 87, 0.55);
+  color: #ffd166;
+}
+
+.vm-hour-time-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 360px;
+}
+
+.vm-time-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 9px;
+  background-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  transition: all 0.15s ease;
+  flex: 1;
+}
+
+.vm-time-box:focus-within {
+  border-color: #ffc857;
+  background-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.22);
+}
+
+.vm-time-box.is-disabled {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.2);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.vm-time-icon {
+  color: #ffc857;
+  flex-shrink: 0;
+}
+
+.vm-time-input {
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: auto !important;
+  font-family: inherit;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  color-scheme: dark;
+  width: 100% !important;
+  box-shadow: none !important;
+}
+
+.vm-time-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s;
+}
+
+.vm-time-input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+.vm-hour-sep {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0 2px;
+}
+
+.vm-hour-toggle {
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.vm-hour-toggle input {
+  display: none;
+}
+
+.vm-hour-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  transition: all 0.2s ease;
+  letter-spacing: -0.01em;
+}
+
+.vm-hour-status-pill.open-pill {
+  background-color: rgba(255, 200, 87, 0.24);
+  color: #ffd166;
+  border: 1px solid rgba(255, 200, 87, 0.6);
+}
+
+.vm-hour-status-pill.open-pill:hover {
+  background-color: rgba(255, 200, 87, 0.34);
+}
+
+.vm-hour-status-pill.closed-pill {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.vm-hour-status-pill.closed-pill:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.vm-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.vm-hour-status-pill.open-pill .vm-status-dot {
+  box-shadow: 0 0 6px #ffc857;
+}
+
+/* Saved hours summary table */
+.vm-saved-hours {
+  margin-top: 24px;
+  padding: 18px;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.vm-saved-hours h3 {
+  margin: 0 0 14px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.vm-saved-hours table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.vm-saved-hours th,
+.vm-saved-hours td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 13px;
+}
+
+.vm-saved-hours th {
+  color: #ffffff;
+  font-weight: 650;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.vm-saved-hours tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ==========================================================
+   Action Buttons & Feedback
+   ========================================================== */
+.vm-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+}
+
+.vm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 0;
+  background: linear-gradient(135deg, #ffc857 0%, #f2b434 100%);
+  color: #14161d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 200, 87, 0.28);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vm-btn:hover {
+  background: linear-gradient(135deg, #ffd170 0%, #f5b731 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(255, 200, 87, 0.38);
+}
+
+.vm-btn:active {
+  transform: translateY(0);
+}
+
+.vm-primary-btn {
+  background: linear-gradient(135deg, #ffc857 0%, #f2b434 100%);
+  color: #14161d;
+}
+
+.vm-primary-btn:hover {
+  background: linear-gradient(135deg, #ffd170 0%, #f5b731 100%);
+  box-shadow: 0 6px 16px rgba(255, 200, 87, 0.38);
+}
+
+.vm-ghost {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+}
+
+.vm-ghost:hover {
+  background: rgba(255, 200, 87, 0.22);
+  border-color: #ffc857;
+  color: #ffd166;
+}
+
+.vm-saved {
+  color: #ffd166;
+  font-weight: 600;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 200, 87, 0.2);
+  border: 1px solid rgba(255, 200, 87, 0.55);
+  animation: vm-pop-in 0.25s ease-out;
+}
+
+@keyframes vm-pop-in {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.vm-empty {
+  margin: 24px 0 8px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+}
+
+.vm-editor {
+  margin-bottom: 24px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.vm-row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.vm-row-actions button {
+  background: none;
+  border: 0;
+  padding: 7px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.78);
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.vm-row-actions button:hover {
+  color: #ffd166;
+  background-color: rgba(255, 200, 87, 0.2);
+}
+
+/* Responsive adjustments */
+@media (max-width: 760px) {
+  .vm-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .vm-hour-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .vm-hour-time-range {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+.vm-event-picker {
+  display: grid;
+  gap: 6px;
+  min-width: min(280px, 100%);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vm-event-picker select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font: inherit;
+}

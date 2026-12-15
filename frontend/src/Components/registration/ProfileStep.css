@@ -1,0 +1,368 @@
+/* Registration page — modern elevated CitySpace UI */
+
+.dining-registration-page {
+  --dr-ink: #ffffff;
+  --dr-muted: rgba(255, 255, 255, 0.8);
+  --dr-green: #ffc857;
+  --dr-green-hover: #f5b731;
+  --dr-gold: #ffc857;
+  --dr-active-bg: rgba(255, 200, 87, 0.24);
+  --dr-line: rgba(255, 255, 255, 0.26);
+  --dr-border: rgba(255, 255, 255, 0.42);
+  --dr-error: #fecaca;
+
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: var(--dr-ink);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.dr-bg-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.dining-registration-page *,
+.dining-registration-page *::before,
+.dining-registration-page *::after {
+  box-sizing: border-box;
+}
+
+.dr-container {
+  position: relative;
+  z-index: 1;
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+
+.dr-layout {
+  width: 100%;
+}
+
+/* =========================================
+   MAIN CARD
+========================================= */
+
+.dr-card {
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  padding: 22px 30px;
+  background: linear-gradient(145deg, rgba(78, 83, 94, 0.58) 0%, rgba(60, 65, 76, 0.46) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(20, 22, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+}
+
+.dr-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-bottom: 10px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.dr-brand-logo-img {
+  height: 46px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(20, 22, 29, 0.32));
+}
+
+.dr-card-heading {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--dr-line);
+}
+
+.dr-card-heading h2 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--dr-ink);
+}
+
+.dr-card-heading p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dr-muted);
+}
+
+/* =========================================
+   FORM & INPUTS
+========================================= */
+
+.dr-form {
+  width: 100%;
+}
+
+.dr-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.dr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dr-field-full {
+  grid-column: 1 / -1;
+}
+
+.dr-field > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dr-ink);
+}
+
+.dr-field > span b,
+.dr-type-selector > span b {
+  color: var(--dr-error);
+  font-weight: 600;
+}
+
+.dr-field input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dr-field input:-webkit-autofill,
+.dr-field input:-webkit-autofill:hover,
+.dr-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+.dr-field input::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dr-field input:focus {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: var(--dr-gold);
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.25);
+}
+
+.dr-field input[aria-invalid="true"] {
+  border-color: var(--dr-error);
+  background: rgba(209, 59, 46, 0.16);
+}
+
+.dr-field-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dr-error);
+}
+
+/* =========================================
+   CATEGORY SELECTOR CARDS
+========================================= */
+
+.dr-category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dr-category-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--dr-ink);
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.dr-category-card:hover {
+  border-color: rgba(255, 200, 87, 0.75);
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.dr-category-card.is-selected {
+  border-color: #ffc857;
+  background: var(--dr-active-bg);
+  box-shadow: 0 0 0 2px rgba(255, 200, 87, 0.32);
+}
+
+.dr-category-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(255, 200, 87, 0.22);
+  color: #ffc857;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.dr-category-card.is-selected .dr-category-icon {
+  background: #ffc857;
+  color: #14161d;
+}
+
+.dr-category-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.dr-category-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dr-ink);
+}
+
+.dr-category-text small {
+  font-size: 11px;
+  color: var(--dr-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dr-category-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffc857;
+  color: #14161d;
+}
+
+/* =========================================
+   SUBMIT BUTTON
+========================================= */
+
+.dr-step-navigation {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dr-line);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dr-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffc857 0%, #f2b434 100%);
+  color: #14161d;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(255, 200, 87, 0.3);
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.dr-submit:hover {
+  background: linear-gradient(135deg, #ffd170 0%, #f5b731 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(255, 200, 87, 0.42);
+}
+
+.dr-submit:active {
+  transform: translateY(0);
+}
+
+.dr-submit:focus-visible {
+  outline: 2px solid rgba(255, 200, 87, 0.55);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+  .dining-registration-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .dr-card {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .dr-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dr-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dr-step-navigation {
+    justify-content: stretch;
+  }
+
+  .dr-submit {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .dr-category-grid {
+    grid-template-columns: 1fr;
+  }
+}

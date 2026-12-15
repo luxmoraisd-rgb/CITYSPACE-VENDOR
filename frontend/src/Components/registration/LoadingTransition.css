@@ -1,0 +1,366 @@
+.ld {position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#fcf9f2;opacity:0;pointer-events:none;transition:opacity .35s}
+
+.ld.on {opacity:1;pointer-events:auto}
+
+.ld-box {text-align:center;width:min(440px,90vw)}
+
+.ld .stage {position:relative;height:255px;display:grid;place-items:center;font-size:76px;overflow:visible}
+
+.ld-title {margin:10px 0 4px;font-size:22px;font-weight:750;color:#14161d;letter-spacing:-.5px}
+
+.ld-msg {height:20px;margin:0;color:#6e695e;font-size:14px}
+
+.ld .bar {height:6px;margin:18px auto 0;border-radius:6px;background:#ebe2ce;overflow:hidden}
+
+.ld .bar i {display:block;height:100%;width:0;background:linear-gradient(90deg, #ffc857, #b4770b);border-radius:6px}
+
+.ld.on .bar i {animation:lt-fill 3.2s ease-in-out forwards}
+
+@keyframes lt-fill{to{width:100%}}
+
+.ld .abs {position:absolute}
+
+.ld .shake {animation:lt-shake .5s infinite}
+
+@keyframes lt-shake{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
+
+.ld .steam {font-size:26px;opacity:0;animation:lt-steam 1.8s infinite}
+
+@keyframes lt-steam{0%{transform:translateY(20px) scale(.6);opacity:0}30%{opacity:.8}100%{transform:translateY(-50px) scale(1.3);opacity:0}}
+
+.ld .drop {font-size:30px;opacity:0;animation:lt-drop 1.6s infinite}
+
+@keyframes lt-drop{0%{transform:translateY(-70px) rotate(0);opacity:0}25%{opacity:1}70%{transform:translateY(8px) rotate(200deg);opacity:1}100%{transform:translateY(14px) scale(.3);opacity:0}}
+
+.ld .conf {width:8px;height:14px;top:-20px;animation:lt-conf 2s linear infinite}
+
+@keyframes lt-conf{to{transform:translateY(210px) rotate(540deg)}}
+
+.ld .bounce {animation:lt-bounce .7s infinite alternate cubic-bezier(.3,.1,.6,1)}
+
+@keyframes lt-bounce{from{transform:translateY(34px)}to{transform:translateY(-34px)}}
+
+.ld .shadow {width:44px;height:9px;border-radius:50%;background:#10221f22;bottom:22px;animation:lt-sh .7s infinite alternate}
+
+@keyframes lt-sh{from{transform:scale(1.2)}to{transform:scale(.5)}}
+
+.ld .rise {animation:lt-rise 3s linear infinite;bottom:-60px;font-size:42px}
+
+@keyframes lt-rise{to{transform:translateY(-250px) translateX(14px)}}
+
+.ld .road {left:0;right:0;bottom:34px;border-top:4px dashed #b9c4c4;animation:lt-road .6s linear infinite}
+
+@keyframes lt-road{to{background-position:-30px 0}}
+
+.ld .ride {animation:lt-ride 2.2s ease-in-out infinite alternate}
+
+@keyframes lt-ride{from{transform:translateX(-90px)}to{transform:translateX(90px)}}
+
+.ld .pop {animation:lt-pop 1s ease-in-out infinite alternate}
+
+@keyframes lt-pop{to{transform:scale(1.15) rotate(6deg)}}
+
+.ld .stage svg {width:240px;height:180px;overflow:hidden;border-radius:18px}
+
+.ld .stage svg * {transform-box:fill-box;transform-origin:center}
+
+.ld .fl {transform-origin:50% 100%!important;animation:lt-fl .35s infinite alternate}
+
+@keyframes lt-fl{from{transform:scale(.8,.7)}to{transform:scale(1.1,1.25)}}
+
+.ld .lid {animation:lt-lid .45s infinite alternate}
+
+@keyframes lt-lid{to{transform:translateY(-5px) rotate(-4deg)}}
+
+.ld .st {animation:lt-st 1.8s infinite;opacity:0}
+
+@keyframes lt-st{0%{transform:translateY(14px);opacity:0}30%{opacity:.9}100%{transform:translateY(-26px);opacity:0}}
+
+.ld .ing {animation:lt-ing 1.8s infinite;opacity:0}
+
+@keyframes lt-ing{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:1}70%{transform:translateY(72px) rotate(220deg);opacity:1}100%{transform:translateY(80px) scale(.3);opacity:0}}
+
+.ld .cl {animation:lt-cl 2.2s ease-in-out infinite alternate}
+
+.ld .cl.r {animation-name:lt-cr}
+
+@keyframes lt-cl{to{transform:translateX(-96px)}}
+
+@keyframes lt-cr{to{transform:translateX(96px)}}
+
+.ld .beam {transform-origin:50% 0!important;animation:lt-bm 2.4s ease-in-out infinite alternate}
+
+.ld .beam.b {animation-direction:alternate-reverse}
+
+@keyframes lt-bm{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+
+.ld .star {animation:lt-star 1.1s ease-in-out infinite alternate}
+
+@keyframes lt-star{from{transform:scale(.85) rotate(-8deg)}to{transform:scale(1.15) rotate(8deg)}}
+
+.ld .cf {animation:lt-cf 2s linear infinite}
+
+@keyframes lt-cf{from{transform:translateY(-20px) rotate(0)}to{transform:translateY(190px) rotate(500deg)}}
+
+.ld .sw {transform-origin:50% 0!important;animation:lt-sw 1.2s ease-in-out infinite alternate}
+
+@keyframes lt-sw{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+
+.ld .bag {animation:lt-bg .8s ease-in-out infinite alternate}
+
+@keyframes lt-bg{to{transform:translateY(-14px) rotate(6deg)}}
+
+.ld .tw {animation:lt-tw 1.2s ease-in-out infinite}
+
+@keyframes lt-tw{0%,100%{transform:scale(0);opacity:0}50%{transform:scale(1.3);opacity:1}}
+
+.ld .hl {animation:lt-hl 3s linear infinite}
+
+@keyframes lt-hl{to{transform:translateX(-240px)}}
+
+.ld .sp {animation:lt-sp .5s linear infinite}
+
+@keyframes lt-sp{to{transform:rotate(360deg)}}
+
+.ld .bob {animation:lt-bob .5s ease-in-out infinite alternate}
+
+@keyframes lt-bob{to{transform:translateY(-3px)}}
+
+.ld .rd {animation:lt-hl .5s linear infinite}
+
+.ld .sn {animation:lt-sn 1.6s ease-in-out infinite alternate}
+
+@keyframes lt-sn{to{transform:scale(1.18)}}
+
+.ld .pan {transform-origin:100% 50%!important;animation:lt-pn 1.8s ease-in-out infinite}
+
+@keyframes lt-pn{0%,100%{transform:rotate(0)}18%{transform:rotate(-16deg)}40%{transform:rotate(3deg)}}
+
+.ld .ts {animation:lt-ts 1.8s ease-in infinite}
+
+@keyframes lt-ts{0%,14%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--tx,0),-82px) rotate(200deg)}86%,100%{transform:translate(0,0) rotate(360deg)}}
+
+.ld .spk {animation:lt-spk .9s ease-out infinite;opacity:0}
+
+@keyframes lt-spk{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx),-26px) scale(0);opacity:0}}
+
+.ld .bl {transform-origin:50% 100%!important;animation:lt-bl .5s ease-in-out infinite alternate}
+
+@keyframes lt-bl{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+
+.ld .rw {animation:lt-rw 1s ease-out infinite;opacity:0}
+
+@keyframes lt-rw{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+
+.ld .hat {animation:lt-hat 2.4s ease-in-out infinite alternate}
+
+@keyframes lt-hat{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-8px) rotate(8deg)}}
+
+.ld .bu {animation:lt-bu 2.1s ease-out infinite;opacity:0}
+
+@keyframes lt-bu{0%{transform:scale(.1);opacity:1}70%{opacity:1}100%{transform:scale(1.25);opacity:0}}
+
+.ld .db {animation:lt-db 3s linear infinite}
+
+@keyframes lt-db{to{transform:rotate(360deg)}}
+
+.ld .pl {animation:lt-pl .7s ease-in-out infinite alternate}
+
+@keyframes lt-pl{from{opacity:.25}to{opacity:1}}
+
+.ld .cr {animation:lt-cr2 .6s ease-in-out infinite alternate}
+
+@keyframes lt-cr2{to{transform:translateY(-8px)}}
+
+.ld .burger-stack {animation:lt-burger-bob 1.5s ease-in-out infinite alternate}
+
+@keyframes lt-burger-bob{from{transform:translateY(3px) rotate(-1.5deg)}to{transform:translateY(-6px) rotate(1.5deg)}}
+
+.ld .burger-shadow {animation:lt-burger-sh 1.5s ease-in-out infinite alternate}
+
+@keyframes lt-burger-sh{from{transform:scale(1.06)}to{transform:scale(.88)}}
+
+.ld .b-layer {animation:lt-burger-drop .65s cubic-bezier(.22,1.25,.36,1) both}
+
+@keyframes lt-burger-drop{0%{opacity:0;transform:translateY(-26px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.ld .lip-body {animation:lt-lip-bob 1.6s ease-in-out infinite alternate}
+
+@keyframes lt-lip-bob{from{transform:translateY(2px)}to{transform:translateY(-5px)}}
+
+.ld .lip-rise {animation:lt-lip-rise 1.6s ease-in-out infinite alternate}
+
+@keyframes lt-lip-rise{from{transform:translateY(8px)}to{transform:translateY(-2px)}}
+
+.ld .lip-cap {animation:lt-lip-cap 1.6s ease-in-out infinite alternate}
+
+@keyframes lt-lip-cap{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(4px,-10px) rotate(6deg)}}
+
+.ld .burger-asset-wrap {position:relative;width:320px;height:255px;display:grid;place-items:center;background:transparent}
+
+.ld .burger-layers-wrap {
+  animation: lt-burger-squish 1.05s 1.75s cubic-bezier(.22, 1.2, .36, 1) forwards;
+}
+
+.ld .burger-drop-layer {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;opacity:0;
+  animation:
+    lt-layer-drop .48s cubic-bezier(.22,1.32,.36,1) forwards,
+    lt-layer-compress .45s 1.75s cubic-bezier(.34,1.4,.64,1) forwards;
+}
+
+@keyframes lt-layer-drop {
+  0% {opacity:0;transform:translateY(-220px) scale(.86)}
+  68% {opacity:1;transform:translateY(10px) scale(1.06,.92)}
+  86% {opacity:1;transform:translateY(-4px) scale(.98,1.03)}
+  100% {opacity:1;transform:translateY(0) scale(1)}
+}
+
+@keyframes lt-layer-compress {
+  0% {transform:translateY(0) scale(1)}
+  55% {transform:translateY(var(--cy, 0px)) scale(1.06, .92)}
+  100% {transform:translateY(var(--cy, 0px)) scale(1.02, .96)}
+}
+
+@keyframes lt-burger-squish {
+  0% {opacity:1;transform:translateY(0) scale(1, 1)}
+  35% {opacity:1;transform:translateY(14px) scale(1.14, .78)}
+  60% {opacity:1;transform:translateY(-8px) scale(.96, 1.06)}
+  78% {opacity:1;transform:translateY(0) scale(1.06, 1.02)}
+  100% {opacity:0;transform:translateY(-14px) scale(1.25, 1.25)}
+}
+
+@keyframes lt-cheese-flash {
+  0% {opacity:0;transform:scale(.4)}
+  35% {opacity:.92;transform:scale(1.05)}
+  65% {opacity:.75;transform:scale(1.12);background:radial-gradient(circle at center, #ffffff 0%, #fef08a 45%, #ffffff 100%)}
+  100% {opacity:1;transform:scale(1.2);background:#ffffff}
+}
+
+.ld .burger-asset-img {width:100%;height:100%;object-fit:contain;display:block;transform-origin:center bottom;animation:lt-hero-pop .75s cubic-bezier(.22,1.35,.36,1) both, lt-hero-float 1.25s .75s cubic-bezier(.45,.05,.55,.95) infinite alternate}
+
+.ld .asset-floor-shadow {position:absolute;bottom:-6px;width:190px;height:18px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(16,34,31,.22) 0%,rgba(16,34,31,0) 72%);animation:lt-floor-pulse 1.25s .75s ease-in-out infinite alternate;pointer-events:none}
+
+@keyframes lt-hero-pop {
+  0% {opacity:0;transform:translateY(-64px) scale(.38) rotate(-8deg)}
+  58% {opacity:1;transform:translateY(8px) scale(1.1,.91) rotate(3deg)}
+  78% {transform:translateY(-6px) scale(.96,1.05) rotate(-1.5deg)}
+  100% {opacity:1;transform:translateY(0) scale(1) rotate(0deg)}
+}
+
+@keyframes lt-hero-float {
+  0% {transform:translateY(0) scale(1,1) rotate(-2.5deg)}
+  50% {transform:translateY(-16px) scale(1.03,1.03) rotate(1deg)}
+  100% {transform:translateY(-22px) scale(1.05,1.05) rotate(3deg)}
+}
+
+@keyframes lt-floor-pulse {
+  0% {transform:scale(1.08);opacity:.85}
+  100% {transform:scale(.68);opacity:.32}
+}
+
+.ld .scene-card-wrap {width:320px;height:225px;border-radius:20px;overflow:hidden;box-shadow:0 18px 36px rgba(16,34,31,.18);animation:lt-hero-pop .75s cubic-bezier(.22,1.35,.36,1) both, lt-scene-bob 1.5s .75s ease-in-out infinite alternate}
+
+.ld .scene-card-img {width:100%;height:100%;object-fit:cover;display:block}
+
+.ld .scene-card-events {transform:scale(1.05);animation:lt-stage-pulse 2.2s ease-in-out infinite alternate}
+
+.ld .scene-card-activities {animation:lt-beat-pulse .85s ease-in-out infinite alternate}
+
+@keyframes lt-scene-bob {
+  0% {transform:translateY(0)}
+  100% {transform:translateY(-10px)}
+}
+
+@keyframes lt-stage-pulse {
+  0% {transform:scale(1.05);filter:brightness(1) saturate(1)}
+  100% {transform:scale(1.13);filter:brightness(1.12) saturate(1.18)}
+}
+
+@keyframes lt-beat-pulse {
+  0% {transform:scale(1)}
+  100% {transform:scale(1.07)}
+}
+
+/* =========================================
+   DISTINCT CATEGORY ANIMATIONS
+========================================= */
+
+/* 1. Events: Stage Spotlight Reveal + Rhythm Groove */
+.ld .lt-anim-events {
+  transform-origin: center bottom;
+  animation:
+    lt-events-reveal .85s cubic-bezier(.16, 1.25, .3, 1) both,
+    lt-events-groove 1.4s .85s ease-in-out infinite alternate;
+}
+
+@keyframes lt-events-reveal {
+  0% {opacity:0;transform:translateY(42px) scale(.55);filter:brightness(.7) drop-shadow(0 0 0 rgba(114,82,189,0))}
+  65% {opacity:1;transform:translateY(-10px) scale(1.06);filter:brightness(1.12) drop-shadow(0 14px 28px rgba(114,82,189,.35))}
+  100% {opacity:1;transform:translateY(0) scale(1);filter:brightness(1) drop-shadow(0 10px 20px rgba(114,82,189,.2))}
+}
+
+@keyframes lt-events-groove {
+  0% {transform:translateY(0) scale(1) rotate(-1.5deg);filter:brightness(1) drop-shadow(0 8px 18px rgba(114,82,189,.22))}
+  50% {transform:translateY(-10px) scale(1.04) rotate(0deg);filter:brightness(1.08) drop-shadow(0 18px 30px rgba(212,165,58,.32))}
+  100% {transform:translateY(-4px) scale(1.02) rotate(1.5deg);filter:brightness(1.04) drop-shadow(0 12px 24px rgba(114,82,189,.28))}
+}
+
+/* 2. Stores: 3D Shopfront Swing-Open + Warm Hover */
+.ld .lt-anim-stores {
+  transform-origin: center center;
+  animation:
+    lt-stores-open .85s cubic-bezier(.22, 1.2, .36, 1) both,
+    lt-stores-hover 1.6s .85s ease-in-out infinite alternate;
+}
+
+@keyframes lt-stores-open {
+  0% {opacity:0;transform:perspective(600px) rotateY(-32deg) scale(.62) translateY(20px)}
+  65% {opacity:1;transform:perspective(600px) rotateY(8deg) scale(1.05) translateY(-6px)}
+  100% {opacity:1;transform:perspective(600px) rotateY(0deg) scale(1) translateY(0)}
+}
+
+@keyframes lt-stores-hover {
+  0% {transform:perspective(600px) rotateY(-3deg) translateY(0);filter:drop-shadow(0 10px 18px rgba(214,69,65,.18))}
+  100% {transform:perspective(600px) rotateY(3deg) translateY(-14px);filter:drop-shadow(0 18px 26px rgba(214,69,65,.28))}
+}
+
+/* 3. Activities: Energetic Dash-In + Squash & Stretch Bounce */
+.ld .lt-anim-activities {
+  transform-origin: center bottom;
+  animation:
+    lt-activities-dash .8s cubic-bezier(.18, 1.28, .32, 1) both,
+    lt-activities-bounce .95s .8s cubic-bezier(.4, 0, .2, 1) infinite alternate;
+}
+
+@keyframes lt-activities-dash {
+  0% {opacity:0;transform:translateX(-95px) rotate(-14deg) scale(.68)}
+  68% {opacity:1;transform:translateX(10px) rotate(4deg) scale(1.06, .95)}
+  100% {opacity:1;transform:translateX(0) rotate(0deg) scale(1, 1)}
+}
+
+@keyframes lt-activities-bounce {
+  0% {transform:translateY(2px) scale(1.06, .94) rotate(0deg)}
+  35% {transform:translateY(-8px) scale(.98, 1.03) rotate(-2deg)}
+  100% {transform:translateY(-24px) scale(1.02, 1.02) rotate(3deg)}
+}
+
+/* 4. Play: Arcade Spin-Spawn + Controller Tilt & Neon Glow */
+.ld .lt-anim-play {
+  transform-origin: center center;
+  animation:
+    lt-play-spawn .85s cubic-bezier(.22, 1.32, .36, 1) both,
+    lt-play-tilt 1.3s .85s ease-in-out infinite alternate;
+}
+
+@keyframes lt-play-spawn {
+  0% {opacity:0;transform:scale(.28) rotate(-26deg);filter:drop-shadow(0 0 0 rgba(40,121,184,0))}
+  65% {opacity:1;transform:scale(1.1) rotate(7deg);filter:drop-shadow(0 14px 28px rgba(40,121,184,.38))}
+  100% {opacity:1;transform:scale(1) rotate(0deg);filter:drop-shadow(0 10px 20px rgba(40,121,184,.25))}
+}
+
+@keyframes lt-play-tilt {
+  0% {transform:translateY(0) rotate(-6deg) scale(1);filter:drop-shadow(0 10px 18px rgba(40,121,184,.24))}
+  50% {transform:translateY(-14px) rotate(0deg) scale(1.05);filter:drop-shadow(0 18px 30px rgba(56,189,248,.38))}
+  100% {transform:translateY(-6px) rotate(6deg) scale(1.02);filter:drop-shadow(0 14px 24px rgba(40,121,184,.3))}
+}

@@ -1,0 +1,138 @@
+:root {
+  --analytics-card-background: linear-gradient(145deg, rgba(78, 83, 94, 0.58) 0%, rgba(60, 65, 76, 0.46) 100%);
+  --analytics-card-border: rgba(255, 255, 255, 0.55);
+}
+
+.analytics-topbar {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  flex: 0 0 52px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 8px 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(145deg, rgba(78, 83, 94, 0.66) 0%, rgba(60, 65, 76, 0.54) 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+}
+
+.analytics-topbar-brand {
+  position: absolute;
+  left: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.analytics-topbar-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.analytics-topbar-tabs {
+  display: flex;
+  width: clamp(500px, 39vw, 760px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.analytics-topbar-tab {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: max-content;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f5f2eb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.analytics-topbar-tab {
+  cursor: pointer;
+}
+
+.analytics-topbar-tab.is-active {
+  background: #ffc857;
+  color: #14161d;
+}
+
+button.analytics-topbar-tab:disabled {
+  color: #858d87;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.analytics-topbar-tab:focus-visible {
+  outline: 2px solid #ffc857;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1050px) {
+  .analytics-topbar {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .analytics-topbar {
+    gap: 10px;
+    justify-content: flex-start;
+    min-height: 43px;
+    flex-basis: 43px;
+  }
+
+  .analytics-topbar-brand {
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  .analytics-topbar-logo {
+    height: 24px;
+  }
+
+  .analytics-topbar-tabs {
+    position: static;
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 0;
+    transform: none;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .analytics-topbar-tab {
+    min-height: 29px;
+    padding: 0 8px;
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 700px) {
+  .analytics-topbar {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}

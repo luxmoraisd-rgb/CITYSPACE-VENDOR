@@ -1,0 +1,28 @@
+.analytics-data-state {
+  display: grid;
+  min-height: 220px;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+}
+
+.analytics-data-state.is-error strong {
+  color: #fecaca;
+}
+
+.analytics-data-state button {
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 200, 87, 0.6);
+  border-radius: 6px;
+  background: rgba(255, 200, 87, 0.22);
+  color: #ffd166;
+  font: inherit;
+  cursor: pointer;
+}
+
+.analytics-data-state button:focus-visible {
+  outline: 3px solid #ffc857;
+  outline-offset: 2px;
+}

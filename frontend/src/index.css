@@ -1,0 +1,149 @@
+:root {
+  --brand-obsidian: #14161d;
+  --brand-obsidian-deep: #0f1117;
+  --brand-obsidian-soft: #1e212b;
+  --brand-gold: #ffc857;
+  --brand-gold-hover: #f5b731;
+  --brand-gold-deep: #b4770b;
+  --brand-gold-rich: #9a6305;
+  --brand-gold-tint: #fef3c7;
+  --brand-gold-soft: #fffbeb;
+  --brand-canvas: #fcf9f2;
+
+  --text: #5c574d;
+  --text-h: #14161d;
+  --bg: #fcf9f2;
+  --border: #e7decb;
+  --code-bg: #f6efe0;
+  --accent: #b4770b;
+  --accent-bg: rgba(255, 200, 87, 0.16);
+  --accent-border: rgba(180, 119, 11, 0.45);
+  --social-bg: rgba(246, 239, 224, 0.7);
+  --shadow:
+    rgba(20, 22, 29, 0.1) 0 10px 15px -3px, rgba(20, 22, 29, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #b8b2a6;
+    --text-h: #fcf9f2;
+    --bg: #14161d;
+    --border: #2a2d38;
+    --code-bg: #1e212b;
+    --accent: #ffc857;
+    --accent-bg: rgba(255, 200, 87, 0.15);
+    --accent-border: rgba(255, 200, 87, 0.5);
+    --social-bg: rgba(30, 33, 43, 0.6);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+body {
+  margin: 0;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*, *::before, *::after {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  border: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+/* Globally disable number input spin buttons to avoid accidental clicks */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+

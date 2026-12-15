@@ -1,0 +1,352 @@
+.signup-otp-page,
+#root:has(.signup-otp-page) {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  border: 0;
+  text-align: left;
+}
+
+.signup-otp-page {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  padding: 28px 20px;
+  color: #14161d;
+  font-family: Inter, "Segoe UI", sans-serif;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 12% 13%, rgba(255, 200, 87, 0.28), transparent 36%),
+    radial-gradient(ellipse at 89% 19%, rgba(253, 230, 138, 0.45), transparent 34%),
+    radial-gradient(ellipse at 15% 88%, rgba(20, 22, 29, 0.08), transparent 34%),
+    linear-gradient(135deg, #fcf9f2, #f9f2e2 48%, #f7f4ec);
+}
+
+.signup-otp-scene {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.signup-otp-route {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.signup-otp-route path {
+  fill: none;
+  stroke: rgba(180, 119, 11, 0.22);
+  stroke-dasharray: 5 11;
+  stroke-linecap: round;
+  stroke-width: 2;
+  animation: signup-otp-route 15s linear infinite;
+}
+
+.signup-otp-orb {
+  position: absolute;
+  display: block;
+  border: 1px solid rgba(180, 119, 11, 0.18);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.85), rgba(255, 200, 87, 0.25) 53%, transparent 76%);
+  box-shadow: 0 12px 30px rgba(180, 119, 11, 0.12);
+  animation: signup-otp-float 8s ease-in-out infinite;
+}
+
+.signup-otp-orb--one { top: 20%; right: 12%; width: 70px; aspect-ratio: 1; }
+.signup-otp-orb--two { bottom: 17%; left: 10%; width: 42px; aspect-ratio: 1; animation-delay: -3s; }
+
+.signup-otp-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #ffc857;
+  box-shadow: 0 0 15px rgba(255, 200, 87, 0.65);
+  animation: signup-otp-spark 3s ease-in-out infinite;
+}
+
+.signup-otp-spark--one { top: 28%; left: 22%; }
+.signup-otp-spark--two { right: 24%; bottom: 24%; animation-delay: -1.4s; }
+
+.signup-otp-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  box-sizing: border-box;
+  padding: 38px 34px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(78, 83, 94, 0.58) 0%, rgba(60, 65, 76, 0.46) 100%);
+  box-shadow: 0 18px 44px rgba(20, 22, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-align: center;
+  animation: signup-otp-enter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.signup-otp-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0 auto 20px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.signup-otp-brand-img {
+  height: 46px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(20, 22, 29, 0.32));
+}
+
+.signup-otp-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  margin: 0 auto 17px;
+  border: 1px solid rgba(180, 119, 11, 0.22);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fffbeb, #fef3c7);
+  box-shadow: 0 9px 22px rgba(180, 119, 11, 0.14);
+  animation: signup-otp-icon 3s ease-in-out infinite;
+}
+
+.signup-otp-icon svg {
+  width: 31px;
+  fill: none;
+  stroke: #b4770b;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.signup-otp-eyebrow {
+  margin: 0 0 8px;
+  color: #ffc857;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+}
+
+.signup-otp-card h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+.signup-otp-description {
+  margin: 11px 0 26px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.signup-otp-description strong { color: #ffffff; font-weight: 650; }
+
+.signup-otp-label {
+  display: block;
+  margin-bottom: 12px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.signup-otp-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.signup-otp-inputs input {
+  width: 100%;
+  height: 58px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 13px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.signup-otp-inputs input:focus {
+  transform: translateY(-2px);
+  border-color: #b4770b;
+  box-shadow: 0 0 0 4px rgba(255, 200, 87, 0.25), 0 8px 18px rgba(180, 119, 11, 0.12);
+}
+
+.signup-otp-progress {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 14px 0 22px;
+}
+
+.signup-otp-progress > span:not(.signup-otp-progress-label) {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: #ebe4d5;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.signup-otp-progress > span.is-filled {
+  transform: scaleY(1.35);
+  background: linear-gradient(90deg, #ffc857, #b4770b);
+}
+
+.signup-otp-progress-label {
+  margin-left: auto;
+  color: #878073;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.signup-otp-message {
+  margin: 0 0 12px;
+  color: #9a6305;
+  font-size: 12px;
+  text-align: left;
+}
+
+.signup-otp-message.is-error { color: #ad413a; }
+
+.signup-otp-submit {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffc857 0%, #f2b434 100%);
+  color: #14161d;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.signup-otp-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+  transform: none;
+}
+
+.signup-otp-submit:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #ffd170 0%, #f5b731 100%);
+  box-shadow: 0 10px 24px rgba(255, 200, 87, 0.35);
+}
+
+.signup-otp-submit:focus-visible,
+.signup-otp-back:focus-visible {
+  outline: 3px solid rgba(255, 200, 87, 0.45);
+  outline-offset: 3px;
+}
+
+.signup-otp-submit > span { font-size: 20px; }
+
+.signup-otp-resend {
+  min-height: 28px;
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+}
+
+.signup-otp-resend button {
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #ffd166;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.signup-otp-resend button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.signup-otp-resend button:focus-visible {
+  outline: 2px solid #ffc857;
+  outline-offset: 2px;
+}
+
+.signup-otp-back {
+  margin-top: 17px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #ffd166;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.signup-otp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes signup-otp-enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes signup-otp-icon {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+@keyframes signup-otp-route { to { stroke-dashoffset: -160; } }
+
+@keyframes signup-otp-float {
+  0%, 100% { transform: translateY(0) scale(0.96); }
+  50% { transform: translateY(-18px) scale(1.06); }
+}
+
+@keyframes signup-otp-spark {
+  0%, 100% { opacity: 0.25; transform: rotate(0) scale(0.6); }
+  50% { opacity: 0.95; transform: rotate(135deg) scale(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-otp-route path,
+  .signup-otp-orb,
+  .signup-otp-spark,
+  .signup-otp-card,
+  .signup-otp-icon {
+    animation: none;
+  }
+
+  .signup-otp-inputs input,
+  .signup-otp-progress > span,
+  .signup-otp-submit {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .signup-otp-card { padding: 30px 20px 24px; }
+  .signup-otp-inputs { gap: 7px; }
+  .signup-otp-inputs input { height: 52px; border-radius: 10px; font-size: 19px; }
+  .signup-otp-card h1 { font-size: 27px; }
+}
