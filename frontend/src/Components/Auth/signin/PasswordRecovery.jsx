@@ -7,6 +7,7 @@ import {
 } from "../../../API/authValidation";
 import { forgotPassword, resetPassword } from "../../../API/authApi";
 import cityspaceLogo from "../../../Assets/cityspace-logo.png";
+import OtpInput from "../OtpInput";
 
 const CODE_LENGTH = 6;
 const RESEND_WAIT_SECONDS = 30;
@@ -54,37 +55,9 @@ export default function PasswordRecovery({ initialEmail, onBackToSignIn }) {
     }
   }, [step]);
 
-  // Handle OTP digit changes (strictly numeric, 6-digit boxes)
-  const updateDigits = (index, value) => {
-    const entered = value.replace(/\D/g, "").slice(0, CODE_LENGTH - index);
-    if (!entered && value) return;
-
-    setDigits((current) =>
-      current.map((digit, pos) => {
-        const offset = pos - index;
-        if (offset >= 0 && offset < entered.length) {
-          return entered[offset];
-        }
-        return pos === index && !value ? "" : digit;
-      }),
-    );
+  const handleOtpInputChange = () => {
     setErrors((prev) => ({ ...prev, otp: "" }));
     setRequestError("");
-
-    if (entered) {
-      inputRefs.current[Math.min(index + entered.length, CODE_LENGTH - 1)]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index, event) => {
-    if (event.key === "Backspace" && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (event) => {
-    event.preventDefault();
-    updateDigits(0, event.clipboardData.getData("text"));
   };
 
   // STEP 1: Request OTP for email
@@ -347,22 +320,15 @@ export default function PasswordRecovery({ initialEmail, onBackToSignIn }) {
             </div>
 
             <div className="sprout-otp-grid">
-              {digits.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(el) => (inputRefs.current[index] = el)}
-                  className={`sprout-otp-box ${digit ? "filled" : ""}`}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => updateDigits(index, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                  onPaste={handleOtpPaste}
-                  aria-label={`OTP Digit ${index + 1}`}
-                />
-              ))}
+              <OtpInput
+                digits={digits}
+                setDigits={setDigits}
+                inputRefs={inputRefs}
+                inputClassName="sprout-otp-box"
+                filledClassName="filled"
+                labelPrefix="OTP Digit"
+                onInputChange={handleOtpInputChange}
+              />
             </div>
 
             {errors.otp && (

@@ -23,6 +23,7 @@ const SignIn = ({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [usernameInputError, setUsernameInputError] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
   const [mobileNumber, setMobileNumber] = useState("");
@@ -41,6 +42,7 @@ const SignIn = ({
     setErrors({});
     setRequestError("");
     setTouched({});
+    setUsernameInputError("");
   };
 
   const handleEmailChange = (value) => {
@@ -92,9 +94,20 @@ const SignIn = ({
   };
 
   const handleUsernameChange = (value) => {
-    setUsername(value);
+    const sanitizedValue = value.replace(/[^a-zA-Z0-9_]/g, "");
+    const rejectedCharacters = sanitizedValue !== value;
+    setUsername(sanitizedValue);
+    setUsernameInputError(rejectedCharacters ? validateUsername(value) : "");
+    if (rejectedCharacters) {
+      setTouched((prev) => ({ ...prev, username: true }));
+    }
     if (touched.username) {
-      setErrors((prev) => ({ ...prev, username: validateUsername(value) }));
+      setErrors((prev) => ({
+        ...prev,
+        username: rejectedCharacters
+          ? validateUsername(value)
+          : validateUsername(sanitizedValue),
+      }));
     }
   };
 
@@ -121,7 +134,9 @@ const SignIn = ({
               ? "Enter a valid password to continue."
               : "";
       }
-      if (field === "username") next.username = validateUsername(username);
+      if (field === "username") {
+        next.username = usernameInputError || validateUsername(username);
+      }
       if (field === "mobileNumber") {
         next.mobileNumber = validateMobileNumber(mobileNumber, countryCode);
       }
@@ -182,7 +197,7 @@ const SignIn = ({
         password: true,
         confirmPassword: true,
       });
-      const usernameError = validateUsername(username);
+      const usernameError = usernameInputError || validateUsername(username);
       const emailError = validateEmail(email);
       const mobileError = validateMobileNumber(mobileNumber, countryCode);
       const passwordError = passwordRules.some((rule) => !rule.valid)

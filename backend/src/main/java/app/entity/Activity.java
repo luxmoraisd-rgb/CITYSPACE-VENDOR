@@ -65,6 +65,18 @@ public class Activity {
 
     @Column(columnDefinition = "LONGTEXT")
     private String image;
+    
+    @Column(name = "vendor_id", length = 50)
+    private String vendorId;
+
+    @Column(name = "location", length = 255)
+    private String location;
+
+    @Column(name = "date")
+    private java.time.LocalDate date;
+
+    @Column(name = "day", length = 20)
+    private String day;
 
     public Activity() {
     }
@@ -77,109 +89,5 @@ public class Activity {
         }
     }
 
-    // Getters and Setters
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public String getTags() {
-        return tags;
-    }
-
-    public void setTags(String tags) {
-        this.tags = tags;
-    }
-
-    public Integer getDuration() {
-        return duration;
-    }
-
-    public void setDuration(Integer duration) {
-        this.duration = duration;
-    }
-
-    public Integer getMinParticipants() {
-        return minParticipants;
-    }
-
-    public void setMinParticipants(Integer minParticipants) {
-        this.minParticipants = minParticipants;
-    }
-
-    public Integer getMaxParticipants() {
-        return maxParticipants;
-    }
-
-    public void setMaxParticipants(Integer maxParticipants) {
-        this.maxParticipants = maxParticipants;
-    }
-
-    public BigDecimal getPrice() {
-        return price;
-    }
-
-    public void setPrice(BigDecimal price) {
-        this.price = price;
-    }
-
-    public String getVenue() {
-        return venue;
-    }
-
-    public void setVenue(String venue) {
-        this.venue = venue;
-    }
-
-    public String getMeetingPoint() {
-        return meetingPoint;
-    }
-
-    public void setMeetingPoint(String meetingPoint) {
-        this.meetingPoint = meetingPoint;
-    }
-
-    public String getLocationType() {
-        return locationType;
-    }
-
-    public void setLocationType(String locationType) {
-        this.locationType = locationType;
-    }
-
-    public String getImage() {
-        return image;
-    }
-
-    public void setImage(String image) {
-        this.image = image;
-    }
+  
 }

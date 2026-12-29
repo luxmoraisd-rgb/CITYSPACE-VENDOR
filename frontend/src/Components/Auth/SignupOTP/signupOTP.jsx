@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { verifyOtp, resendOtp } from "../../../API/authApi";
 import cityspaceLogo from "../../../Assets/cityspace-logo.png";
+import OtpInput from "../OtpInput";
 import "./signupOTP.css";
 
 const CODE_LENGTH = 6;
@@ -44,30 +45,9 @@ export default function SignupOTP() {
 
   if (!email) return null;
 
-  const updateDigits = (index, value) => {
-    const enteredDigits = value.replace(/\D/g, "").slice(0, CODE_LENGTH - index);
-    if (!enteredDigits && value) return;
-
-    setDigits((current) =>
-      current.map((digit, position) => {
-        const offset = position - index;
-        if (offset >= 0 && offset < enteredDigits.length) {
-          return enteredDigits[offset];
-        }
-        return position === index && !value ? "" : digit;
-      }),
-    );
+  const handleOtpInputChange = () => {
     setMessage("");
     setIsError(false);
-
-    if (enteredDigits) {
-      inputRefs.current[Math.min(index + enteredDigits.length, CODE_LENGTH - 1)]?.focus();
-    }
-  };
-
-  const handlePaste = (event) => {
-    event.preventDefault();
-    updateDigits(0, event.clipboardData.getData("text"));
   };
 
   const handleVerify = async (event) => {
@@ -176,28 +156,14 @@ export default function SignupOTP() {
             Verification code
           </label>
           <div className="signup-otp-inputs">
-            {digits.map((digit, index) => (
-              <input
-                key={index}
-                id={index === 0 ? "signup-otp-0" : undefined}
-                ref={(element) => {
-                  inputRefs.current[index] = element;
-                }}
-                type="text"
-                inputMode="numeric"
-                autoComplete={index === 0 ? "one-time-code" : "off"}
-                maxLength={index === 0 ? CODE_LENGTH : 1}
-                value={digit}
-                onChange={(event) => updateDigits(index, event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Backspace" && !digits[index] && index > 0) {
-                    inputRefs.current[index - 1]?.focus();
-                  }
-                }}
-                onPaste={handlePaste}
-                aria-label={`Verification digit ${index + 1}`}
-              />
-            ))}
+            <OtpInput
+              digits={digits}
+              setDigits={setDigits}
+              inputRefs={inputRefs}
+              firstInputId="signup-otp-0"
+              labelPrefix="Verification digit"
+              onInputChange={handleOtpInputChange}
+            />
           </div>
 
           <div

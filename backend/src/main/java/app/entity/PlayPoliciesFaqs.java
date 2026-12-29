@@ -2,12 +2,22 @@ package app.entity;
 
 import java.util.List;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
+@Entity
+@Table(name = "play_policies_faqs")
 public class PlayPoliciesFaqs {
 
+    @Transient
     private Long id;
+    @Id
     private String vendorId;
     private String cancellationPolicy;
     private String reschedulePolicy;
+    @Transient
     private List<PlayFaq> faqs;
 
     public Long getId() {

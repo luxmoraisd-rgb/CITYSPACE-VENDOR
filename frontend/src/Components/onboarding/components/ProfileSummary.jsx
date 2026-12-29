@@ -1,17 +1,24 @@
 import { getUserProfile, saveUserProfile, markVendorOnboarded } from "../onboardingApi";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   DOCUMENT_ACCEPT,
   DOCUMENT_FORMATS_LABEL,
   PAN_PREFIX_REGEX,
+  formatAadhaarNumber,
   getTodayDate,
   isValidDateOfBirth,
+  normalizeAadhaarNumber,
   validateDocumentFile,
   validateGstNumber,
   validateIfscCode,
   validatePanNumber,
 } from "../documentUpload.js";
+import {
+  getDocumentPreview,
+  storeDocumentPreview,
+} from "../documentPreviewStore.js";
 
 const ProfileSummary = () => {
   const location = useLocation();
@@ -31,6 +38,7 @@ const ProfileSummary = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [validationErrors, setValidationErrors] = useState({});
+  const [documentPreview, setDocumentPreview] = useState(null);
 
   useEffect(() => {
     if (!memberId) {
@@ -40,8 +48,38 @@ const ProfileSummary = () => {
     try {
       const data = getUserProfile(memberId);
       if (data) {
-        setUserProfile(data);
-        setOriginalProfile(data);
+        const previewData = {
+          ...data,
+          kycDetails: {
+            ...(data.kycDetails || {}),
+            aadhaar: {
+              ...(data.kycDetails?.aadhaar || {}),
+              aadhaarFrontDataUrl:
+                sessionStorage.getItem(
+                  `cityspace_documentPreview_${memberId}_aadhaarFront`
+                ) ||
+                data.kycDetails?.aadhaar?.aadhaarFrontDataUrl ||
+                "",
+              aadhaarBackDataUrl:
+                sessionStorage.getItem(
+                  `cityspace_documentPreview_${memberId}_aadhaarBack`
+                ) ||
+                data.kycDetails?.aadhaar?.aadhaarBackDataUrl ||
+                "",
+            },
+            pan: {
+              ...(data.kycDetails?.pan || {}),
+              panDocumentDataUrl:
+                sessionStorage.getItem(
+                  `cityspace_documentPreview_${memberId}_panDocument`
+                ) ||
+                data.kycDetails?.pan?.panDocumentDataUrl ||
+                "",
+            },
+          },
+        };
+        setUserProfile(previewData);
+        setOriginalProfile(previewData);
       }
     } catch (e) {
       console.log("Error loading profile:", e);
@@ -63,7 +101,11 @@ const ProfileSummary = () => {
 
   const handleKycChange = (section, field, value) => {
     const nextValue =
-      section === "pan" && field === "panNumber" ? value.toUpperCase() : value;
+      section === "aadhaar" && field === "aadhaarNumber"
+        ? formatAadhaarNumber(value)
+        : section === "pan" && field === "panNumber"
+          ? value.toUpperCase()
+          : value;
     if (section === "pan" && field === "panNumber" && !PAN_PREFIX_REGEX.test(nextValue)) {
       return;
     }
@@ -121,11 +163,135 @@ const ProfileSummary = () => {
       return;
     }
 
-    if (nestedSection) {
-      handleKycChange(nestedSection, field, file.name);
-    } else {
-      handleChange(section, field, file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (nestedSection === "aadhaar" && field === "backDocument") {
+        try {
+          sessionStorage.setItem(
+            `cityspace_documentPreview_${memberId}_aadhaarBack`,
+            dataUrl
+          );
+        } catch (error) {
+          console.error("Unable to cache Aadhaar back preview:", error);
+        }
+      } else if (nestedSection === "aadhaar") {
+        try {
+          sessionStorage.setItem(
+            `cityspace_documentPreview_${memberId}_aadhaarFront`,
+            dataUrl
+          );
+        } catch (error) {
+          console.error("Unable to cache Aadhaar front preview:", error);
+        }
+      } else if (nestedSection === "pan") {
+        try {
+          sessionStorage.setItem(
+            `cityspace_documentPreview_${memberId}_panDocument`,
+            dataUrl
+          );
+        } catch (error) {
+          console.error("Unable to cache PAN preview:", error);
+        }
+      }
+
+      if (memberId) {
+        const previewType =
+          nestedSection === "aadhaar"
+            ? field === "backDocument"
+              ? "aadhaarBack"
+              : "aadhaarFront"
+            : nestedSection === "pan"
+              ? "panDocument"
+              : null;
+        if (previewType) {
+          storeDocumentPreview(memberId, previewType, file).catch((error) => {
+            console.error("Unable to store updated document preview:", error);
+          });
+        }
+      }
+      const dataUrlField =
+        nestedSection === "aadhaar"
+          ? field === "backDocument"
+            ? "aadhaarBackDataUrl"
+            : "aadhaarFrontDataUrl"
+          : nestedSection === "pan"
+            ? "panDocumentDataUrl"
+            : "";
+
+      if (nestedSection) {
+        handleKycChange(nestedSection, field, file.name);
+        if (dataUrlField) {
+          setUserProfile((previousData) => ({
+            ...previousData,
+            kycDetails: {
+              ...previousData.kycDetails,
+              [nestedSection]: {
+                ...previousData.kycDetails[nestedSection],
+                [dataUrlField]: dataUrl,
+              },
+            },
+          }));
+        }
+      } else {
+        handleChange(section, field, file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const openDocumentPreview = async (documentName, dataUrl, documentType) => {
+    if (!documentName) {
+      return;
     }
+
+    setDocumentPreview({ name: documentName, src: "", loading: true });
+
+    if (documentType && memberId) {
+      try {
+        const file = await getDocumentPreview(memberId, documentType);
+        if (file) {
+          const objectUrl = URL.createObjectURL(file);
+          setDocumentPreview({
+            name: documentName,
+            src: objectUrl,
+            objectUrl: true,
+            isPdf: file.type === "application/pdf",
+            loading: false,
+          });
+          return;
+        }
+      } catch (error) {
+        console.error("Unable to load document preview:", error);
+      }
+    }
+
+    if (dataUrl) {
+      setDocumentPreview({
+        name: documentName,
+        src: dataUrl,
+        loading: false,
+        isPdf: /^data:application\/pdf/i.test(dataUrl),
+      });
+      return;
+    }
+
+    if (/^https?:\/\//i.test(documentName)) {
+      setDocumentPreview({
+        name: documentName,
+        src: documentName,
+        loading: false,
+        isPdf: /\.pdf(?:[?#]|$)/i.test(documentName),
+      });
+      return;
+    }
+
+    setDocumentPreview({
+      name: documentName,
+      src: "",
+      loading: false,
+      unavailable: true,
+    });
   };
 
   const handleEdit = () => {
@@ -154,7 +320,7 @@ const ProfileSummary = () => {
     }
 
     const errors = {};
-    const aadhaarNumber = aadhaar.aadhaarNumber || "";
+    const aadhaarNumber = normalizeAadhaarNumber(aadhaar.aadhaarNumber);
     const panNumber = pan.panNumber || "";
     const gstNumber = (gstDetails.gstNumber || "").toUpperCase();
     const accountNumber = bankDetails.accountNumber || "";
@@ -256,7 +422,13 @@ const ProfileSummary = () => {
 
     try {
       if (editMode) {
-        const savedData = saveUserProfile(memberId, { ...userProfile });
+        const savedData = saveUserProfile(memberId, {
+          ...userProfile,
+          kycDetails: {
+            ...userProfile.kycDetails,
+            aadhaar: { ...aadhaar, aadhaarNumber },
+          },
+        });
         setUserProfile(savedData);
         setOriginalProfile(savedData);
         setEditMode(false);
@@ -265,7 +437,14 @@ const ProfileSummary = () => {
         return;
       }
 
-      const savedData = saveUserProfile(memberId, { ...userProfile, profileSubmitted: true });
+      const savedData = saveUserProfile(memberId, {
+        ...userProfile,
+        kycDetails: {
+          ...userProfile.kycDetails,
+          aadhaar: { ...aadhaar, aadhaarNumber },
+        },
+        profileSubmitted: true,
+      });
       const userEmail = (
         userProfile?.createProfile?.email ||
         sessionStorage.getItem("cityspaceVendorEmail") ||
@@ -321,6 +500,69 @@ const ProfileSummary = () => {
 
   return (
     <div className="form-card profile-summary-card">
+      {documentPreview &&
+        createPortal(
+          <div
+            className="document-preview-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label={documentPreview.name}
+            onClick={() => {
+              if (documentPreview.objectUrl) {
+                URL.revokeObjectURL(documentPreview.src);
+              }
+              setDocumentPreview(null);
+            }}
+          >
+            <div
+              className="document-preview-modal"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="document-preview-header">
+                <strong>{documentPreview.name}</strong>
+                <button
+                  type="button"
+                  aria-label="Close document preview"
+                  onClick={() => {
+                    if (documentPreview.objectUrl) {
+                      URL.revokeObjectURL(documentPreview.src);
+                    }
+                    setDocumentPreview(null);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              {documentPreview.loading ? (
+                <div className="document-preview-loading">Loading document...</div>
+              ) : documentPreview.unavailable ? (
+                <div className="document-preview-loading">
+                  Uploaded document is not available in this browser session.
+                </div>
+              ) : documentPreview.isPdf ? (
+                <iframe
+                  title={documentPreview.name}
+                  src={documentPreview.src}
+                  className="document-preview-frame"
+                />
+              ) : (
+                <img
+                  src={documentPreview.src}
+                  alt={documentPreview.name}
+                  className="document-preview-image"
+                  onError={() =>
+                    setDocumentPreview((current) => ({
+                      ...current,
+                      loading: false,
+                      unavailable: true,
+                    }))
+                  }
+                />
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
       <div className="form-header">
         <h2>Profile Summary</h2>
@@ -337,6 +579,8 @@ const ProfileSummary = () => {
           <h3>1. Aadhaar & PAN Details</h3>
         </div>
 
+        <div className="kyc-summary-grid">
+
         <div className="summary-subsection">
 
           <h4>Aadhaar Details</h4>
@@ -349,7 +593,10 @@ const ProfileSummary = () => {
               {editMode ? (
                 <input
                   type="text"
-                  value={aadhaar.aadhaarNumber || ""}
+                  value={formatAadhaarNumber(aadhaar.aadhaarNumber)}
+                  placeholder="XXXX XXXX XXXX"
+                  maxLength="14"
+                  inputMode="numeric"
                   onChange={(e) =>
                     handleKycChange(
                       "aadhaar",
@@ -360,7 +607,7 @@ const ProfileSummary = () => {
                 />
               ) : (
                 <strong>
-                  {aadhaar.aadhaarNumber || "-"}
+                  {formatAadhaarNumber(aadhaar.aadhaarNumber) || "-"}
                 </strong>
               )}
               {renderFieldError("kycDetails.aadhaar.aadhaarNumber")}
@@ -437,7 +684,23 @@ const ProfileSummary = () => {
                   </span>
                 </div>
               ) : (
-                <strong>{aadhaar.document || "-"}</strong>
+                aadhaar.document ? (
+                  <button
+                    type="button"
+                    className="document-name-button"
+                    onClick={() =>
+                      openDocumentPreview(
+                        aadhaar.document,
+                        aadhaar.aadhaarFrontDataUrl,
+                        "aadhaarFront"
+                      )
+                    }
+                  >
+                    {aadhaar.document}
+                  </button>
+                ) : (
+                  <strong>-</strong>
+                )
               )}
               {editMode && (
                 <p className="upload-hint">{DOCUMENT_FORMATS_LABEL}</p>
@@ -468,7 +731,23 @@ const ProfileSummary = () => {
                   </span>
                 </div>
               ) : (
-                <strong>{aadhaar.backDocument || "-"}</strong>
+                aadhaar.backDocument ? (
+                  <button
+                    type="button"
+                    className="document-name-button"
+                    onClick={() =>
+                      openDocumentPreview(
+                        aadhaar.backDocument,
+                        aadhaar.aadhaarBackDataUrl,
+                        "aadhaarBack"
+                      )
+                    }
+                  >
+                    {aadhaar.backDocument}
+                  </button>
+                ) : (
+                  <strong>-</strong>
+                )
               )}
               {editMode && (
                 <p className="upload-hint">{DOCUMENT_FORMATS_LABEL}</p>
@@ -477,7 +756,7 @@ const ProfileSummary = () => {
             </div>
 
           </div>
-        </div>
+          </div>
 
         <div className="summary-subsection">
 
@@ -554,7 +833,23 @@ const ProfileSummary = () => {
                   </span>
                 </div>
               ) : (
-                <strong>{pan.document || "-"}</strong>
+                pan.document ? (
+                  <button
+                    type="button"
+                    className="document-name-button"
+                    onClick={() =>
+                      openDocumentPreview(
+                        pan.document,
+                        pan.panDocumentDataUrl,
+                        "panDocument"
+                      )
+                    }
+                  >
+                    {pan.document}
+                  </button>
+                ) : (
+                  <strong>-</strong>
+                )
               )}
               {editMode && (
                 <p className="upload-hint">{DOCUMENT_FORMATS_LABEL}</p>
@@ -565,6 +860,7 @@ const ProfileSummary = () => {
           </div>
         </div>
 
+      </div>
       </div>
 
       {/* ================= GST ================= */}
@@ -637,7 +933,7 @@ const ProfileSummary = () => {
                   )
                 }
               >
-                <option value="">
+                <option value="" disabled hidden>
                   Select business type
                 </option>
                 <option value="Proprietorship">
@@ -650,7 +946,7 @@ const ProfileSummary = () => {
                   Private Limited
                 </option>
                 <option value="LLP">
-                  LLP
+                  LLP (Limited Liability Partnership)
                 </option>
                 <option value="Other">
                   Other
@@ -658,7 +954,9 @@ const ProfileSummary = () => {
               </select>
             ) : (
               <strong>
-                {gstDetails.businessType || "-"}
+                {gstDetails.businessType === "LLP"
+                  ? "LLP (Limited Liability Partnership)"
+                  : gstDetails.businessType || "-"}
               </strong>
             )}
             {renderFieldError("gstDetails.businessType")}
@@ -844,6 +1142,13 @@ const ProfileSummary = () => {
               <input
                 type="text"
                 value={bankDetails.ifscCode || ""}
+                maxLength={11}
+                onInput={(e) => {
+                  e.currentTarget.value = e.currentTarget.value
+                    .replace(/[^a-zA-Z0-9]/g, "")
+                    .slice(0, 11)
+                    .toUpperCase();
+                }}
                 aria-invalid={Boolean(validationErrors["bankDetails.ifscCode"])}
                 aria-describedby={
                   validationErrors["bankDetails.ifscCode"]
@@ -854,7 +1159,10 @@ const ProfileSummary = () => {
                   handleChange(
                     "bankDetails",
                     "ifscCode",
-                    e.target.value.toUpperCase()
+                    e.target.value
+                      .replace(/[^a-zA-Z0-9]/g, "")
+                      .slice(0, 11)
+                      .toUpperCase()
                   )
                 }
               />

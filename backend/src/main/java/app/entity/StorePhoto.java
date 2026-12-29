@@ -1,11 +1,18 @@
 package app.entity;
 
 import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
 
 @Data
+@Entity
+@Table(name = "store_photos")
 public class StorePhoto {
 
+    @Id
     private String photoId;
     private String vendorId;
     private String photoUrl;

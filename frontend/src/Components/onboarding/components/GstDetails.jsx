@@ -49,7 +49,7 @@ const GstDetails = () => {
           setFormData({
             gstNumber: data.gstDetails.gstNumber || "",
             legalName: data.gstDetails.legalName || "",
-            businessType: data.gstDetails.businessType || "",
+            businessType: "",
             otherBusinessType: data.gstDetails.otherBusinessType || "",
             registrationNumber:
               data.gstDetails.registrationNumber || "",
@@ -357,7 +357,7 @@ const GstDetails = () => {
           value={formData.businessType}
           onChange={handleChange}
         >
-          <option value="">
+          <option value="" disabled hidden>
             Select business type
           </option>
 
@@ -374,7 +374,7 @@ const GstDetails = () => {
           </option>
 
           <option value="LLP">
-            LLP
+            LLP (Limited Liability Partnership)
           </option>
 
           <option value="Other">

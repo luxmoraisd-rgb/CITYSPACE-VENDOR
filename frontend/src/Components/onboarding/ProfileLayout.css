@@ -392,6 +392,27 @@ body:has(.profile-layout)::-webkit-scrollbar,
   font-weight: 650;
 }
 
+.kyc-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.kyc-summary-grid .summary-subsection {
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #e5dcc9;
+  border-radius: 12px;
+  background: #fffdf8;
+}
+
+.kyc-summary-grid .summary-subsection + .summary-subsection {
+  margin-top: 0;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -944,6 +965,10 @@ body:has(.profile-layout)::-webkit-scrollbar,
   }
 
   .kyc-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .kyc-summary-grid {
     grid-template-columns: 1fr;
   }
 }

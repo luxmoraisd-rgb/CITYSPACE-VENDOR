@@ -12,7 +12,7 @@ public class VendorRegistrationRequest {
 
     // Vendor Username
     @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50, message = "Username must contain 3 to 50 characters")
+    @Size(min = 3, max = 30, message = "Username must contain 3 to 30 characters")
     @Pattern(
         regexp = "^[a-zA-Z0-9_]+$",
         message = "Username can contain only letters, numbers and underscore"

@@ -245,7 +245,7 @@ public class VendorAuthServiceImpl implements VendorAuthService {
                 "Registration successful. Please verify your email.");
         response.setCreatedAt(now);
 
-        sendOtpAfterCommit(email, otp, emailSent -> {
+        sendOtpAfterCommit(email, username, otp, VerificationType.EMAIL, emailSent -> {
             response.setEmailSent(emailSent);
             if (!emailSent) {
                 response.setMessage(
@@ -410,6 +410,9 @@ public class VendorAuthServiceImpl implements VendorAuthService {
         }
 
         String destination = existingOtp.getDestination();
+        String username = vendorAuthDao.findByEmail(destination)
+                .map(VendorAuth::getUsername)
+                .orElse(null);
 
         VendorOtpResponse response = new VendorOtpResponse();
 
@@ -420,13 +423,18 @@ public class VendorAuthServiceImpl implements VendorAuthService {
         response.setResendAvailableAt(now.plusSeconds(60));
         response.setMessage("A new OTP has been sent to your email.");
 
-        sendOtpAfterCommit(destination, otp, emailSent -> {
-            response.setEmailSent(emailSent);
-            if (!emailSent) {
-                response.setMessage(
-                        "The verification email could not be sent. Please try again later.");
-            }
-        });
+        sendOtpAfterCommit(
+                destination,
+                username,
+                otp,
+                existingOtp.getVerificationType(),
+                emailSent -> {
+                    response.setEmailSent(emailSent);
+                    if (!emailSent) {
+                        response.setMessage(
+                                "The verification email could not be sent. Please try again later.");
+                    }
+                });
 
         return response;
     }
@@ -497,7 +505,9 @@ public class VendorAuthServiceImpl implements VendorAuthService {
 
     private void sendOtpAfterCommit(
             String email,
+            String username,
             String otp,
+            VerificationType verificationType,
             java.util.function.Consumer<Boolean> deliveryResult) {
 
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -513,16 +523,22 @@ public class VendorAuthServiceImpl implements VendorAuthService {
 
                         try {
 
-                            emailService.sendOtpEmail(email, otp);
+                            emailService.sendOtpEmail(
+                                    email,
+                                    otp,
+                                    username,
+                                    verificationType);
 
                             logger.info(
-                                    "Vendor verification email sent successfully.");
+                                    "Vendor OTP email sent successfully (type={}).",
+                                    verificationType);
                             deliveryResult.accept(true);
 
                         } catch (Exception e) {
 
                             logger.error(
-                                    "Unable to send vendor verification email.",
+                                    "Unable to send vendor OTP email (type={}).",
+                                    verificationType,
                                     e);
                             deliveryResult.accept(false);
                         }
@@ -680,13 +696,18 @@ public class VendorAuthServiceImpl implements VendorAuthService {
         response.setMessage(
                 "A sign-in verification code has been sent to your email.");
 
-        sendOtpAfterCommit(vendor.getEmail(), otp, emailSent -> {
-            response.setEmailSent(emailSent);
-            if (!emailSent) {
-                response.setMessage(
-                        "Your password was accepted, but the sign-in code email could not be sent. Please use Resend code.");
-            }
-        });
+        sendOtpAfterCommit(
+                vendor.getEmail(),
+                vendor.getUsername(),
+                otp,
+                VerificationType.LOGIN,
+                emailSent -> {
+                    response.setEmailSent(emailSent);
+                    if (!emailSent) {
+                        response.setMessage(
+                                "Your password was accepted, but the sign-in code email could not be sent. Please use Resend code.");
+                    }
+                });
 
         return response;
     }
@@ -1057,7 +1078,8 @@ public class VendorAuthServiceImpl implements VendorAuthService {
      // Send OTP email only after successful transaction commit
      sendPasswordResetEmailAfterCommit(
              normalizedEmail,
-             resetOtp
+             resetOtp,
+             vendor.getUsername()
      );
 
      logger.info("Password reset OTP generated and email dispatched for vendor {}", vendor.getVendorId());
@@ -1209,7 +1231,8 @@ public class VendorAuthServiceImpl implements VendorAuthService {
 
  private void sendPasswordResetEmailAfterCommit(
          String email,
-         String resetLink) {
+         String resetOtp,
+         String username) {
 
      if (!TransactionSynchronizationManager.isSynchronizationActive()) {
          throw new IllegalStateException(
@@ -1226,7 +1249,8 @@ public class VendorAuthServiceImpl implements VendorAuthService {
                      try {
                          emailService.sendPasswordResetEmail(
                                  email,
-                                 resetLink
+                                 resetOtp,
+                                 username
                          );
 
                          logger.info(

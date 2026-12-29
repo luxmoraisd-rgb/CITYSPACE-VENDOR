@@ -337,6 +337,8 @@ const ProfileSummary = () => {
           <h3>1. Aadhaar & PAN Details</h3>
         </div>
 
+        <div className="kyc-summary-grid">
+
         <div className="summary-subsection">
 
           <h4>Aadhaar Details</h4>
@@ -477,7 +479,7 @@ const ProfileSummary = () => {
             </div>
 
           </div>
-        </div>
+          </div>
 
         <div className="summary-subsection">
 
@@ -565,6 +567,7 @@ const ProfileSummary = () => {
           </div>
         </div>
 
+      </div>
       </div>
 
       {/* ================= GST ================= */}

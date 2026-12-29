@@ -60,7 +60,8 @@ body:has(.profile-layout)::-webkit-scrollbar,
 
   box-sizing: border-box;
 
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 
   z-index: 10;
 }
@@ -116,7 +117,8 @@ body:has(.profile-layout)::-webkit-scrollbar,
 
 .profile-step {
   width: 100%;
-  min-height: 56px;
+  min-height: 66px;
+  flex: 0 0 66px;
 
   display: flex;
   align-items: center;
@@ -392,6 +394,31 @@ body:has(.profile-layout)::-webkit-scrollbar,
   font-weight: 650;
 }
 
+.kyc-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.kyc-summary-grid .summary-subsection {
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.kyc-summary-grid .summary-subsection + .summary-subsection {
+  margin-top: 0;
+}
+
+.kyc-summary-grid .summary-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -453,6 +480,92 @@ body:has(.profile-layout)::-webkit-scrollbar,
 
 .summary-grid .accepted-status {
   color: #b4770b;
+}
+
+.document-name-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #26312e;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.document-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20, 22, 29, 0.78);
+}
+
+.document-preview-modal {
+  width: min(900px, 92vw);
+  max-width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: #3d424d;
+  box-shadow: 0 18px 44px rgba(20, 22, 29, 0.35);
+}
+
+.document-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.document-preview-header button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.document-preview-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(90vh - 58px);
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.document-preview-loading {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #26312e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.document-preview-frame {
+  width: 100%;
+  height: calc(90vh - 58px);
+  border: 0;
+  background: #ffffff;
 }
 
 .summary-submit {
@@ -583,17 +696,8 @@ body:has(.profile-layout)::-webkit-scrollbar,
   position: relative;
 }
 
-.date-picker-control input[type="date"] {
+.date-picker-control input {
   padding-right: 48px;
-}
-
-.date-picker-control input[type="date"]::-webkit-calendar-picker-indicator {
-  display: none !important;
-  -webkit-appearance: none !important;
-  opacity: 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-  pointer-events: none;
 }
 
 .date-picker-button {
@@ -615,6 +719,155 @@ body:has(.profile-layout)::-webkit-scrollbar,
 .date-picker-button:hover,
 .date-picker-button:focus-visible {
   background: #fffbeb;
+}
+
+.date-picker-calendar {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid rgba(255, 200, 87, 0.45);
+  border-radius: 12px;
+  background: rgba(24, 27, 36, 0.97);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.date-picker-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.date-picker-calendar-header strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.date-picker-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.date-picker-title button {
+  padding: 6px 8px;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.date-picker-title button:hover,
+.date-picker-title button:focus-visible {
+  background: rgba(255, 200, 87, 0.18);
+}
+
+.date-picker-options-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 264px;
+  overflow-y: auto;
+}
+
+.date-picker-options-grid button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.date-picker-options-grid button:hover:not(:disabled),
+.date-picker-options-grid button.is-selected {
+  background: #ffc857;
+  color: #181b24;
+}
+
+.date-picker-options-grid button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.date-picker-calendar-header button,
+.date-picker-calendar-grid button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.date-picker-calendar-header button {
+  width: 34px;
+  height: 34px;
+}
+
+.date-picker-calendar-header button:hover:not(:disabled),
+.date-picker-calendar-grid button:hover:not(:disabled) {
+  background: rgba(255, 200, 87, 0.18);
+}
+
+.date-picker-calendar-header .date-picker-title button {
+  width: auto;
+  height: auto;
+}
+
+.date-picker-calendar-header .date-picker-title button:hover,
+.date-picker-calendar-header .date-picker-title button:focus-visible {
+  background: rgba(255, 200, 87, 0.18);
+}
+
+.date-picker-calendar-header button:disabled,
+.date-picker-calendar-grid button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.date-picker-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(7, 36px);
+  gap: 4px;
+  text-align: center;
+}
+
+.date-picker-weekday,
+.date-picker-empty-day,
+.date-picker-calendar-grid button {
+  min-width: 0;
+  height: 36px;
+}
+
+.date-picker-weekday {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.date-picker-calendar-grid button {
+  font-size: 14px;
+}
+
+.date-picker-calendar-grid button.is-selected {
+  background: #ffc857;
+  color: #181b24;
+  font-weight: 700;
 }
 
 .form-group textarea {
@@ -944,6 +1197,10 @@ body:has(.profile-layout)::-webkit-scrollbar,
   }
 
   .kyc-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .kyc-summary-grid {
     grid-template-columns: 1fr;
   }
 }

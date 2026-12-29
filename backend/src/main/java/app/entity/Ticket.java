@@ -2,9 +2,18 @@ package app.entity;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "Ticket_Details")
 public class Ticket {
 
+    @Id
     private String ticketId;
+    @Column(name = "id")
     private String vendorId;
     private String title;
     private String description;

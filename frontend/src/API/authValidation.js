@@ -46,11 +46,11 @@ export const validateEmail = (email = "") => {
 export const validateUsername = (username = "") => {
   const trimmed = username.trim();
   if (!trimmed) return "Choose a username.";
-  if (trimmed.length < 3) return "Username must be at least 3 characters.";
-  if (trimmed.length > 50) return "Username cannot exceed 50 characters.";
-  if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
+  if (username.length > 30) return "Username cannot exceed 30 characters.";
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
     return "Username can contain only letters, numbers, and underscore.";
   }
+  if (username.length < 3) return "Username must be at least 3 characters.";
   return "";
 };
 

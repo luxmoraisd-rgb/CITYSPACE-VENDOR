@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { verifyOtp, verifyLoginOtp, resendOtp } from "../../../API/authApi";
 import cityspaceLogo from "../../../Assets/cityspace-logo.png";
+import OtpInput from "../OtpInput";
 
 const CODE_LENGTH = 6;
 const RESEND_WAIT_SECONDS = 60;
@@ -51,36 +52,9 @@ export default function OtpCard({
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 
-  const updateDigits = (index, value) => {
-    const entered = value.replace(/\D/g, "").slice(0, CODE_LENGTH - index);
-    if (!entered && value) return;
-
-    setDigits((current) =>
-      current.map((digit, pos) => {
-        const offset = pos - index;
-        if (offset >= 0 && offset < entered.length) {
-          return entered[offset];
-        }
-        return pos === index && !value ? "" : digit;
-      }),
-    );
+  const handleOtpInputChange = () => {
     setErrorMsg("");
     setSuccessMsg("");
-
-    if (entered) {
-      inputRefs.current[Math.min(index + entered.length, CODE_LENGTH - 1)]?.focus();
-    }
-  };
-
-  const handleKeyDown = (index, event) => {
-    if (event.key === "Backspace" && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (event) => {
-    event.preventDefault();
-    updateDigits(0, event.clipboardData.getData("text"));
   };
 
   const handleSubmit = async (event) => {
@@ -182,24 +156,16 @@ export default function OtpCard({
 
       <form onSubmit={handleSubmit} noValidate className="sprout-form">
         <div className="sprout-otp-grid">
-          {digits.map((digit, idx) => (
-            <input
-              key={idx}
-              ref={(el) => {
-                inputRefs.current[idx] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              maxLength={idx === 0 ? CODE_LENGTH : 1}
-              value={digit}
-              onChange={(e) => updateDigits(idx, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(idx, e)}
-              onPaste={handlePaste}
-              className={`sprout-otp-box ${digit ? "filled" : ""}`}
-              aria-label={`Digit ${idx + 1}`}
-              disabled={isVerifying}
-            />
-          ))}
+          <OtpInput
+            digits={digits}
+            setDigits={setDigits}
+            inputRefs={inputRefs}
+            inputClassName="sprout-otp-box"
+            filledClassName="filled"
+            labelPrefix="Digit"
+            disabled={isVerifying}
+            onInputChange={handleOtpInputChange}
+          />
         </div>
 
         {errorMsg && (

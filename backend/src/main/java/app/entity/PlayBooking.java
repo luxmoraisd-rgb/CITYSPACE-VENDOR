@@ -3,8 +3,15 @@ package app.entity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "play_bookings")
 public class PlayBooking {
 
+    @Id
     private String bookingId;
     private String vendorId;
     private String customerName;
