@@ -49,8 +49,7 @@ function validateProfile(form, registrationType) {
   else if (!/^[\p{L}\p{M} ]+$/u.test(firstName))
     errors.firstName = "Use letters and spaces only.";
 
-  if (!lastName) errors.lastName = "Enter your last name.";
-  else if (!/^[\p{L}\p{M} ]+$/u.test(lastName))
+  if (lastName && !/^[\p{L}\p{M} ]+$/u.test(lastName))
     errors.lastName = "Use letters and spaces only.";
 
   if (!phone) errors.phone = "Enter your phone number.";
@@ -148,7 +147,7 @@ function ProfileFields({ form, registrationType, onRegistrationTypeChange, field
       </label>
 
       <label className="dr-field">
-        <span>Last name <b>*</b></span>
+        <span>Last name</span>
         <input
           name="lastName"
           value={form.lastName}
@@ -158,7 +157,6 @@ function ProfileFields({ form, registrationType, onRegistrationTypeChange, field
           maxLength={50}
           aria-invalid={Boolean(fieldErrors.lastName)}
           aria-describedby={fieldErrors.lastName ? "dr-error-last-name" : undefined}
-          required
         />
         {fieldErrors.lastName && <FieldError id="dr-error-last-name">{fieldErrors.lastName}</FieldError>}
       </label>

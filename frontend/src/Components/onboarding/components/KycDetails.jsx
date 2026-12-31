@@ -1,23 +1,26 @@
 import { getUserProfile, saveUserProfile, submitVendorKyc } from "../onboardingApi";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   DOCUMENT_ACCEPT,
   DOCUMENT_FORMATS_LABEL,
   PAN_PREFIX_REGEX,
   VALID_PAN_CATEGORIES,
+  formatAadhaarNumber,
   getTodayDate,
   isValidDateOfBirth,
+  normalizeAadhaarNumber,
   validateDocumentFile,
   validatePanName,
   validatePanNumber,
 } from "../documentUpload.js";
+import { storeDocumentPreview } from "../documentPreviewStore.js";
 
 const KycDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const aadhaarDateInputRef = useRef(null);
+  const aadhaarDatePickerRef = useRef(null);
   const storedMemberId = (() => {
     try {
       return sessionStorage.getItem("memberProfileId");
@@ -60,20 +63,64 @@ const KycDetails = () => {
   const [errors, setErrors] = useState({ aadhaar: {}, pan: {}, form: "" });
   const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [datePickerView, setDatePickerView] = useState("days");
+  const [dateDraft, setDateDraft] = useState("");
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
 
   const openAadhaarDatePicker = () => {
-    const dateInput = aadhaarDateInputRef.current;
-    if (!dateInput) {
-      return;
+    const dateOfBirth = formData.aadhaar.dateOfBirth;
+    const hasDateOfBirth = /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth);
+    const [year, month] = hasDateOfBirth ? dateOfBirth.split("-").map(Number) : [];
+    const initialDate = hasDateOfBirth ? new Date(year, month - 1, 1) : new Date();
+    setVisibleMonth(new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
+    setDatePickerView("days");
+    setIsDatePickerOpen(true);
+  };
+
+  const handleDateDraftChange = (event) => {
+    const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
+    const formatted = digits.length > 4 ? `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}` : digits.length > 2 ? `${digits.slice(0, 2)}-${digits.slice(2)}` : digits;
+    setDateDraft(formatted);
+    const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(formatted);
+    const iso = match ? `${match[3]}-${match[2]}-${match[1]}` : "";
+    const isValidDate = isValidDateOfBirth(iso);
+    setFormData((previous) => ({ ...previous, aadhaar: { ...previous.aadhaar, dateOfBirth: isValidDate ? iso : "" } }));
+    if (isValidDate) {
+      const [year, month] = iso.split("-").map(Number);
+      setVisibleMonth(new Date(year, month - 1, 1));
+      setDatePickerView("days");
+    }
+    setErrors((previous) => ({ ...previous, aadhaar: { ...previous.aadhaar, dateOfBirth: "" }, form: "" }));
+    setStatusMessage("");
+  };
+
+  useEffect(() => {
+    if (!isDatePickerOpen) {
+      return undefined;
     }
 
-    if (typeof dateInput.showPicker === "function") {
-      dateInput.showPicker();
-    } else {
-      dateInput.focus();
-      dateInput.click();
-    }
-  };
+    const closeOnOutsideClick = (event) => {
+      if (!aadhaarDatePickerRef.current?.contains(event.target)) {
+        setIsDatePickerOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsDatePickerOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isDatePickerOpen]);
 
   useEffect(() => {
     if (!memberId) {
@@ -91,7 +138,7 @@ const KycDetails = () => {
 
         setFormData({
           aadhaar: {
-            aadhaarNumber: data.kycDetails.aadhaar?.aadhaarNumber || "",
+            aadhaarNumber: formatAadhaarNumber(data.kycDetails.aadhaar?.aadhaarNumber),
             name: data.kycDetails.aadhaar?.name || "",
             dateOfBirth: dob,
             document: data.kycDetails.aadhaar?.document || "",
@@ -103,6 +150,7 @@ const KycDetails = () => {
             document: data.kycDetails.pan?.document || ""
           }
         });
+        setDateDraft(dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? `${dob.slice(8, 10)}-${dob.slice(5, 7)}-${dob.slice(0, 4)}` : dob);
       }
     } catch (e) {
       console.log("Failed to load KYC details", e);
@@ -112,16 +160,12 @@ const KycDetails = () => {
   // Aadhaar Input Change
   const handleAadhaarChange = (e) => {
     const { name, value } = e.target;
+    const nextValue =
+      name === "aadhaarNumber" ? formatAadhaarNumber(value) : value;
 
     // Aadhaar number - numbers only
     if (name === "aadhaarNumber") {
-      if (!/^[0-9]*$/.test(value)) {
-        return;
-      }
-
-      if (value.length > 12) {
-        return;
-      }
+      if (/\D/.test(value.replace(/\s/g, ""))) return;
     }
 
     // Aadhaar name - letters and spaces only
@@ -135,7 +179,7 @@ const KycDetails = () => {
       ...formData,
       aadhaar: {
         ...formData.aadhaar,
-        [name]: value
+        [name]: nextValue
       }
     });
 
@@ -235,14 +279,33 @@ const KycDetails = () => {
       setAadhaarBackFile(file);
     }
 
-    // Store filename in formData
-    setFormData({
-      ...formData,
-      aadhaar: {
-        ...formData.aadhaar,
-        [side]: file.name
-      }
+    const previewType =
+      side === "document" ? "aadhaarFront" : "aadhaarBack";
+    storeDocumentPreview(memberId, previewType, file).catch((error) => {
+      console.error("Unable to store Aadhaar document preview:", error);
     });
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      try {
+        sessionStorage.setItem(
+          `cityspace_documentPreview_${memberId}_${side === "document" ? "aadhaarFront" : "aadhaarBack"}`,
+          dataUrl
+        );
+      } catch (error) {
+        console.error("Unable to cache Aadhaar document preview:", error);
+      }
+      setFormData((previous) => ({
+        ...previous,
+        aadhaar: {
+          ...previous.aadhaar,
+          [side]: file.name,
+          [side === "document" ? "aadhaarFrontDataUrl" : "aadhaarBackDataUrl"]: dataUrl,
+        },
+      }));
+    };
+    reader.readAsDataURL(file);
 
     const field = side === "document" ? "document" : "backDocument";
     setErrors((previous) => ({
@@ -273,15 +336,31 @@ const KycDetails = () => {
 
     // Store actual file temporarily
     setPanFile(file);
-
-    // Store filename in formData
-    setFormData({
-      ...formData,
-      pan: {
-        ...formData.pan,
-        document: file.name
-      }
+    storeDocumentPreview(memberId, "panDocument", file).catch((error) => {
+      console.error("Unable to store PAN document preview:", error);
     });
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      try {
+        sessionStorage.setItem(
+          `cityspace_documentPreview_${memberId}_panDocument`,
+          dataUrl
+        );
+      } catch (error) {
+        console.error("Unable to cache PAN document preview:", error);
+      }
+      setFormData((previous) => ({
+        ...previous,
+        pan: {
+          ...previous.pan,
+          document: file.name,
+          panDocumentDataUrl: dataUrl,
+        },
+      }));
+    };
+    reader.readAsDataURL(file);
 
     setErrors((previous) => ({
       ...previous,
@@ -325,7 +404,7 @@ const KycDetails = () => {
 
   // Save KYC Details
   const handleSave = async () => {
-    const aadhaarNumber = (formData.aadhaar.aadhaarNumber || "").trim();
+    const aadhaarNumber = normalizeAadhaarNumber(formData.aadhaar.aadhaarNumber);
     const panNumber = (formData.pan.panNumber || "").trim().toUpperCase();
     const aadhaarName = (formData.aadhaar.name || "").trim();
     const panName = (formData.pan.name || "").trim();
@@ -505,10 +584,10 @@ const KycDetails = () => {
             <input
               type="text"
               name="aadhaarNumber"
-              placeholder="Enter 12 digit Aadhaar number"
+              placeholder="XXXX XXXX XXXX"
               value={formData.aadhaar.aadhaarNumber}
               onChange={handleAadhaarChange}
-              maxLength="12"
+              maxLength="14"
               inputMode="numeric"
             />
             {errors.aadhaar.aadhaarNumber && (
@@ -538,26 +617,148 @@ const KycDetails = () => {
 
           {/* Date of Birth */}
           <div className="form-group">
-            <label>Date of Birth</label>
+            <label htmlFor="aadhaar-date-of-birth">Date of Birth</label>
 
-            <div className="date-picker-control">
+            <div className="date-picker-control" ref={aadhaarDatePickerRef}>
               <input
-                ref={aadhaarDateInputRef}
-                type="date"
+                id="aadhaar-date-of-birth"
+                type="text"
                 name="dateOfBirth"
-                value={formData.aadhaar.dateOfBirth}
-                min="1900-01-01"
-                max={getTodayDate()}
-                onChange={handleAadhaarChange}
+                value={dateDraft}
+                placeholder="DD-MM-YYYY"
+                aria-haspopup="dialog"
+                aria-expanded={isDatePickerOpen}
+                aria-controls="aadhaar-date-of-birth-calendar"
+                onChange={handleDateDraftChange}
+                onClick={openAadhaarDatePicker}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateDraft);
+                    if (match) {
+                      const iso = `${match[3]}-${match[2]}-${match[1]}`;
+                      if (isValidDateOfBirth(iso)) {
+                        const [year, month] = iso.split("-").map(Number);
+                        setVisibleMonth(new Date(year, month - 1, 1));
+                        setDatePickerView("days");
+                      }
+                    }
+                    setIsDatePickerOpen(false);
+                  }
+                }}
               />
               <button
                 type="button"
                 className="date-picker-button"
                 aria-label="Open Aadhaar date of birth calendar"
-                onClick={openAadhaarDatePicker}
+                aria-haspopup="dialog"
+                aria-expanded={isDatePickerOpen}
+                aria-controls="aadhaar-date-of-birth-calendar"
+                onClick={() => {
+                  if (isDatePickerOpen) {
+                    setIsDatePickerOpen(false);
+                  } else {
+                    openAadhaarDatePicker();
+                  }
+                }}
               >
                 <CalendarDays size={18} aria-hidden="true" />
               </button>
+              {isDatePickerOpen && (() => {
+                const year = visibleMonth.getFullYear();
+                const month = visibleMonth.getMonth();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const firstWeekday = new Date(year, month, 1).getDay();
+                const monthDays = [
+                  ...Array.from({ length: firstWeekday }, () => null),
+                  ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+                ];
+                const days = [
+                  ...monthDays,
+                  ...Array.from({ length: 42 - monthDays.length }, () => null),
+                ];
+                const today = getTodayDate();
+                const monthValue = `${year}-${String(month + 1).padStart(2, "0")}`;
+                const canGoBack = year > 1900 || month > 0;
+                const canGoForward = monthValue < today.slice(0, 7);
+
+                return (
+                  <div
+                    id="aadhaar-date-of-birth-calendar"
+                    className="date-picker-calendar"
+                    role="dialog"
+                    aria-label="Select date of birth"
+                  >
+                    <div className="date-picker-calendar-header">
+                      <button
+                        type="button"
+                        aria-label="Previous month"
+                        disabled={!canGoBack}
+                        onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
+                      >
+                        <ChevronLeft size={18} aria-hidden="true" />
+                      </button>
+                      <div className="date-picker-title">
+                        <button type="button" onClick={() => setDatePickerView("months")}>{visibleMonth.toLocaleString("en", { month: "short" })}</button>
+                        <button type="button" onClick={() => setDatePickerView("years")}>{year}</button>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Next month"
+                        disabled={!canGoForward}
+                        onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
+                      >
+                        <ChevronRight size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                    {datePickerView === "days" && <div className="date-picker-calendar-grid">
+                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
+                        <span className="date-picker-weekday" key={weekday}>
+                          {weekday}
+                        </span>
+                      ))}
+                      {days.map((day, index) => {
+                        if (day === null) {
+                          return <span className="date-picker-empty-day" aria-hidden="true" key={`empty-${index}`} />;
+                        }
+
+                        const dateValue = `${monthValue}-${String(day).padStart(2, "0")}`;
+                        const isFutureDate = dateValue > today;
+                        const isSelectedDate = dateValue === formData.aadhaar.dateOfBirth;
+
+                        return (
+                          <button
+                            type="button"
+                            className={isSelectedDate ? "is-selected" : ""}
+                            aria-pressed={isSelectedDate}
+                            aria-label={`${visibleMonth.toLocaleString("en", { month: "long" })} ${day}, ${year}`}
+                            disabled={isFutureDate}
+                            key={dateValue}
+                            onClick={() => {
+                              setDateDraft(`${String(day).padStart(2, "0")}-${String(month + 1).padStart(2, "0")}-${year}`);
+                              setFormData((previous) => ({
+                                ...previous,
+                                aadhaar: { ...previous.aadhaar, dateOfBirth: dateValue },
+                              }));
+                              setErrors((previous) => ({
+                                ...previous,
+                                aadhaar: { ...previous.aadhaar, dateOfBirth: "" },
+                                form: "",
+                              }));
+                              setStatusMessage("");
+                              setIsDatePickerOpen(false);
+                            }}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>}
+                    {datePickerView === "months" && <div className="date-picker-options-grid">{Array.from({ length: 12 }, (_, index) => <button type="button" key={index} disabled={year > Number(today.slice(0, 4)) || (year === Number(today.slice(0, 4)) && index > Number(today.slice(5, 7)) - 1)} onClick={() => { setVisibleMonth(new Date(year, index, 1)); setDatePickerView("days"); }}>{new Date(year, index, 1).toLocaleString("en", { month: "short" })}</button>)}</div>}
+                    {datePickerView === "years" && <div className="date-picker-options-grid year-grid">{Array.from({ length: Number(today.slice(0, 4)) - 1899 }, (_, index) => Number(today.slice(0, 4)) - index).map((optionYear) => <button type="button" key={optionYear} className={optionYear === year ? "is-selected" : ""} onClick={() => { setVisibleMonth(new Date(optionYear, month, 1)); setDatePickerView("months"); }}>{optionYear}</button>)}</div>}
+                  </div>
+                );
+              })()}
             </div>
             {errors.aadhaar.dateOfBirth && (
               <p className="input-error" role="alert">

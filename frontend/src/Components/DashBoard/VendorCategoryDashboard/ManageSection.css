@@ -257,12 +257,22 @@
    ========================================================== */
 .vm-toggle-field {
   padding: 4px 0;
+  justify-content: flex-start;
 }
 
-.vm-toggle-control {
-  display: inline-flex;
+.vm-toggle-field::before {
+  content: "";
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.vm-field > label.vm-toggle-control {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
   align-items: center;
   gap: 12px;
+  line-height: 24px;
   cursor: pointer;
   user-select: none;
 }
@@ -311,6 +321,14 @@
   color: #ffffff;
 }
 
+.vm-store-booking-toggle {
+  justify-content: flex-start;
+}
+
+.vm-store-booking-toggle .vm-toggle-control {
+  gap: 8px;
+}
+
 /* ==========================================================
    Modern Image / File Upload Dropzone
    ========================================================== */
@@ -329,14 +347,13 @@
   border-radius: 14px;
   padding: 26px 20px;
   background: rgba(255, 255, 255, 0.12);
-  cursor: pointer;
+  cursor: default;
   transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
   box-sizing: border-box;
   width: 100%;
   text-align: center;
 }
 
-.vm-upload-dropzone:hover,
 .vm-upload-dropzone.is-dragging {
   border-color: #ffc857;
   background-color: rgba(255, 200, 87, 0.14);
@@ -365,11 +382,20 @@
   color: #ffc857;
   box-shadow: none;
   transition: transform 0.2s ease, border-color 0.2s;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
 }
 
-.vm-upload-dropzone:hover .vm-upload-icon-bubble {
+.vm-upload-icon-bubble:hover {
   transform: scale(1.08);
   border-color: #ffc857;
+}
+
+.vm-upload-icon-bubble:focus-visible,
+.vm-upload-browse:focus-visible {
+  outline: 2px solid #ffc857;
+  outline-offset: 3px;
 }
 
 .vm-upload-texts {
@@ -385,11 +411,16 @@
   font-weight: 500;
 }
 
-.vm-upload-title strong {
+.vm-upload-browse {
+  padding: 0;
+  border: 0;
+  background: none;
   color: #ffd166;
+  font: inherit;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .vm-upload-meta {
@@ -427,6 +458,38 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.vm-category-image {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.vm-category-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.vm-category-image.is-loaded img {
+  opacity: 1;
+}
+
+.vm-category-thumb-image {
+  width: 100%;
+  height: 100%;
+}
+
+.vm-category-table-image {
+  width: 52px;
+  height: 52px;
+  margin-right: 6px;
+  border-radius: 8px;
+  vertical-align: middle;
 }
 
 .vm-thumb-cover-badge {
@@ -479,6 +542,21 @@
   font-weight: 650;
   color: rgba(255, 255, 255, 0.85);
   letter-spacing: -0.01em;
+}
+
+.vm-menu-operation-status {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+}
+
+.vm-menu-delete-spinner {
+  animation: vm-menu-delete-spin 0.8s linear infinite;
+}
+
+@keyframes vm-menu-delete-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ==========================================================
@@ -809,6 +887,126 @@
   text-align: right;
 }
 
+.vm-play-slot-time-range {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) auto minmax(160px, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.vm-play-slot-time-control {
+  position: relative;
+  min-width: 0;
+}
+
+.vm-play-slot-time-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
+}
+
+.vm-play-slot-time-input input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-play-slot-time-input button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin-left: -36px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.vm-play-slot-time-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: 180px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.24);
+}
+
+.vm-play-slot-time-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.vm-play-slot-time-column {
+  height: 176px;
+  overflow-y: auto;
+  border-right: 1px solid #e5e7eb;
+  scrollbar-width: thin;
+  scroll-snap-type: y mandatory;
+}
+
+.vm-play-slot-time-column:last-child {
+  border-right: 0;
+}
+
+.vm-play-slot-time-column button {
+  display: block;
+  width: 100%;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: #1f2937;
+  cursor: pointer;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
+.vm-play-slot-time-column button:hover,
+.vm-play-slot-time-column button.is-selected {
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 700;
+}
+
+.vm-dining-seating-table .category-table th,
+.vm-dining-seating-table .category-table td {
+  text-align: center;
+}
+
+.vm-dining-time-slots-table .vm-dining-slot-date-column,
+.vm-dining-time-slots-table .vm-dining-slot-start-column,
+.vm-dining-time-slots-table .vm-dining-slot-end-column {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-table th.vm-event-date-heading,
+.category-table td.vm-event-date-cell {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-table td.vm-activity-date-cell {
+  white-space: nowrap;
+}
+
+.vm-field-validation-error {
+  margin: 8px 0 0;
+  color: #ffb4a2;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.category-table th.vm-event-category-actions-heading { text-align: center; }
+.category-table td.vm-row-actions.vm-event-category-actions-cell { text-align: center; }
+
 .vm-row-actions button {
   background: none;
   border: 0;
@@ -857,4 +1055,193 @@
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font: inherit;
+}
+
+
+/* Shared native date picker for dashboard form fields */
+.vm-calendar-date-control {
+  position: relative;
+  width: 100%;
+}
+
+.vm-calendar-date-control > input:not(.vm-calendar-date-native-picker) {
+  padding-right: 44px;
+}
+
+.vm-calendar-date-control input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vm-calendar-date-button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  transform: translateY(-50%);
+  background: transparent;
+  color: #111111;
+  cursor: pointer;
+}
+
+.vm-calendar-date-button:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.vm-calendar-date-native-picker {
+  position: absolute !important;
+  top: 50% !important;
+  right: 38px !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-50%);
+}
+
+.vm-time-slot-calendar {
+  position: relative;
+}
+
+.vm-time-slot-calendar-popup {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: #4c5665;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.vm-time-slot-calendar-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.vm-time-slot-calendar-header button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.vm-time-slot-calendar-header button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.vm-time-slot-calendar-title {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.vm-time-slot-calendar-title button {
+  width: auto;
+  height: auto;
+  padding: 4px 2px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vm-time-slot-calendar-title button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.vm-time-slot-weekdays,
+.vm-time-slot-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+.vm-time-slot-weekdays span {
+  height: 30px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.vm-time-slot-days button,
+.vm-time-slot-days span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+}
+
+.vm-time-slot-days button {
+  cursor: pointer;
+}
+
+.vm-time-slot-days button:hover:not(:disabled) {
+  background: rgba(255, 200, 87, 0.2);
+}
+
+.vm-time-slot-days button.is-selected {
+  background: #ffc857;
+  color: #1b1d24;
+  font-weight: 800;
+}
+
+.vm-time-slot-days button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.vm-time-slot-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vm-time-slot-options-grid button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vm-time-slot-options-grid button:hover:not(:disabled) {
+  background: rgba(255, 200, 87, 0.2);
+}
+
+.vm-time-slot-options-grid button.is-selected {
+  background: #ffc857;
+  color: #1b1d24;
+  font-weight: 800;
+}
+
+.vm-time-slot-options-grid button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }

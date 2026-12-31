@@ -32,4 +32,19 @@ public class VendorProfileSummaryDaoImpl implements VendorProfileSummaryDao {
     public List<Map<String, Object>> getLatestBank(String vendorId) {
         return repository.getLatestBank(vendorId);
     }
+
+    @Override
+    public boolean isKycCompleted(String vendorId) {
+        return repository.isKycCompleted(vendorId);
+    }
+
+    @Override
+    public boolean isGstCompleted(String vendorId) {
+        return repository.isGstCompleted(vendorId);
+    }
+
+    @Override
+    public boolean isBankCompleted(String vendorId) {
+        return repository.isBankCompleted(vendorId);
+    }
 }

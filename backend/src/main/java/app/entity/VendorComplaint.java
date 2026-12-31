@@ -2,8 +2,15 @@ package app.entity;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "Vendor_Complaint")
 public class VendorComplaint {
 
+    @Id
     private String complaintId;
     private String vendorId;
     private String fullName;

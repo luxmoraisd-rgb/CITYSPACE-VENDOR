@@ -33,10 +33,21 @@ public class VendorGstServiceImpl {
                     "GST certificate is required");
         }
 
+        String registrationNumber = request.getRegistrationNumber().trim();
+
+        if (registrationNumber.length() > 20) {
+            throw new IllegalArgumentException(
+                    "Registration number cannot exceed 20 characters");
+        }
+
+        if (!registrationNumber.matches("^[A-Za-z0-9]+$")) {
+            throw new IllegalArgumentException(
+                    "Registration number must contain only letters and numbers");
+        }
+
         // Store GST certificate privately
-        String gstCertificatePath =
-                fileStorageService.storeFile(
-                        request.getGstCertificate());
+        String gstCertificatePath = fileStorageService.storeFile(
+                request.getGstCertificate());
 
         // Save GST details
         int result = vendorGstRepository.saveGst(
@@ -44,10 +55,9 @@ public class VendorGstServiceImpl {
                 request.getGstNumber().trim().toUpperCase(),
                 request.getLegalName().trim(),
                 request.getBusinessType().trim(),
-                request.getRegistrationNumber().trim(),
+                registrationNumber,
                 request.getBusinessAddress().trim(),
-                gstCertificatePath
-        );
+                gstCertificatePath);
 
         if (result != 1) {
             throw new IllegalStateException(

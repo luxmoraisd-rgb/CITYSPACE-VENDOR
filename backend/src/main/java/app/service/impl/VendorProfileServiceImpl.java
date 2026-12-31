@@ -74,7 +74,7 @@ public class VendorProfileServiceImpl implements VendorProfileService {
             throw new RuntimeException("Unable to generate OTP.");
         }
 
-        emailService.sendOtp(email, otp);
+        emailService.sendOtp(email, otp, firstName);
     }
 
     // STEP 2: VERIFY OTP

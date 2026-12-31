@@ -4,6 +4,9 @@ package app.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -12,9 +15,12 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
+@Entity
+@Table(name = "vendor_store_details")
 public class StoreRegistration {
 
     private String categoryId;
+    @Id
     private String vendorId;
 
     // Primary contact

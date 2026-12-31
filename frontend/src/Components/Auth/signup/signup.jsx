@@ -21,6 +21,7 @@ export default function SignUp() {
   const [recentCharacters, setRecentCharacters] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [usernameInputError, setUsernameInputError] = useState("");
   const revealTimers = useRef({ password: null, confirmPassword: null });
   const navigate = useNavigate();
 
@@ -43,7 +44,7 @@ export default function SignUp() {
       : "";
 
   const fieldErrors = {
-    username: validateUsername(form.username),
+    username: usernameInputError || validateUsername(form.username),
     email: validateEmail(form.email),
     password: passwordError,
     confirmPassword: confirmPasswordError,
@@ -51,6 +52,16 @@ export default function SignUp() {
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleUsernameChange = (value) => {
+    const sanitizedValue = value.replace(/[^a-zA-Z0-9_]/g, "");
+    const rejectedCharacters = sanitizedValue !== value;
+    updateField("username", sanitizedValue);
+    setUsernameInputError(rejectedCharacters ? validateUsername(value) : "");
+    if (rejectedCharacters) {
+      setTouched((current) => ({ ...current, username: true }));
+    }
   };
 
   const handlePasswordInput = (event, field) => {
@@ -202,7 +213,7 @@ export default function SignUp() {
                 name="username"
                 type="text"
                 value={form.username}
-                onChange={(event) => updateField("username", event.target.value)}
+                onChange={(event) => handleUsernameChange(event.target.value)}
                 onBlur={() => setTouched((current) => ({ ...current, username: true }))}
                 placeholder="e.g. brightmarket"
                 autoComplete="username"
@@ -211,7 +222,7 @@ export default function SignUp() {
                 aria-describedby={touched.username && fieldErrors.username ? "username-error" : "username-hint"}
               />
               <span className="signup-hint" id="username-hint">
-                3–30 characters; use letters and numbers with underscores or hyphens
+                3–30 characters; use only letters, numbers, and underscores
               </span>
               {renderError("username")}
             </div>

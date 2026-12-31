@@ -111,6 +111,17 @@ body,
   color: #ffffff !important;
 }
 
+.kyc-summary-grid .summary-subsection {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+}
+
+.document-name-button {
+  color: #ffffff !important;
+}
+
 .agreement-content,
 .agreement-check {
   background: rgba(255, 255, 255, 0.14) !important;

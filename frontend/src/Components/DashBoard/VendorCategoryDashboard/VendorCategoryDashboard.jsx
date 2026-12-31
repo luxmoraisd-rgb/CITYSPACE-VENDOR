@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, CalendarDays, CalendarRange, CheckCircle2, ClipboardList,
+  Activity, CalendarCheck, CalendarDays, CalendarRange, CheckCircle2, ClipboardList,
+  CookingPot,
   Clock3, LayoutDashboard, LayoutGrid, Layers, LogOut, MapPin, Package, Receipt, Settings, ShieldCheck,
-  Sparkles, Store, Tag, Tickets, Truck, UserRound, Users, Utensils,
+  Sparkles, Store, Tag, Ticket, Tickets, Truck, UserRound, Users, Utensils,
 } from "lucide-react";
 import cityspaceLogo from "../../../Assets/cityspace-logo.png";
 import diningBg from "../../../Assets/burger.jpg";
@@ -48,9 +49,9 @@ const DEFAULT_DINING_FACILITIES = ["Air conditioning", "Parking", "Wi-Fi", "Live
       label: "Dining", noun: "restaurant", icon: Utensils, tint: "saffron", bookingsLabel: "Orders & reservations",
       summary: "Your dining business, service setup and guest-readiness at a glance.",
       stats: [
-        ["Orders & reservations", (r, b) => b.length, Utensils],
+        ["Orders & reservations", (r, b) => b.length, CalendarCheck],
         ["Table setups", (r) => r.tableConfigurations?.length ?? 0, Layers],
-        ["Cuisines", (r) => r.cuisineTypes?.length ?? 0, Utensils],
+        ["Cuisines", (r) => r.cuisineTypes?.length ?? 0, CookingPot],
         ["Services", (r) => r.services?.length ?? 0, Sparkles],
       ],
       management: [
@@ -65,8 +66,8 @@ const DEFAULT_DINING_FACILITIES = ["Air conditioning", "Parking", "Wi-Fi", "Live
       stats: [
         ["Bookings", (r, b) => b.length, Tickets],
         ["Event categories", (r) => r.eventCategories?.length ?? 0, Tag],
-        ["Total capacity", (r) => r.totalEventCapacity ?? "—", Users],
-        ["Operating hours", (r) => [r.eventStartTime, r.eventEndTime].filter(Boolean).join(" – ") || "—", Clock3],
+        ["Total capacity", (r) => r.totalEventCapacity ?? 0, Users],
+        ["Operating hours", (r) => [r.eventStartTime, r.eventEndTime].filter(Boolean).join(" – ") || 0, Clock3],
       ],
       management: [
         { path: "categories", title: "Event categories", description: "Ticket categories, pricing and capacity.", fields: ["eventCategories"], icon: Tag },
@@ -94,9 +95,9 @@ const DEFAULT_DINING_FACILITIES = ["Air conditioning", "Parking", "Wi-Fi", "Live
       summary: "Your venue capacity, safety information and guest facilities.",
       stats: [
         ["Bookings", (r, b) => b.length, Tickets],
-        ["Capacity", (r) => r.capacity ?? "—", Users],
-        ["Suitable ages", (r) => r.suitableAgeRange ?? "—", Sparkles],
-        ["Venue type", (r) => r.indoorOutdoorType ?? "—", MapPin],
+        ["Capacity", (r) => r.capacity ?? 0, Users],
+        ["Suitable ages", (r) => r.suitableAgeRange || 0, Sparkles],
+        ["Venue type", (r) => r.indoorOutdoorType || 0, MapPin],
       ],
       management: [
         { path: "safety", title: "Safety & supervision", description: "Safety provisions saved for your venue.", fields: ["firstAidAvailable", "trainedStaffAvailable", "adultSupervisionRequired"], icon: ShieldCheck },
@@ -108,10 +109,10 @@ const DEFAULT_DINING_FACILITIES = ["Air conditioning", "Parking", "Wi-Fi", "Live
       label: "Activities", noun: "activity provider", icon: Activity, tint: "rose", bookingsLabel: "Bookings & sessions",
       summary: "Your activity, session details and participant information.",
       stats: [
-        ["Bookings", (r, b) => b.length, Activity],
-        ["Duration", (r) => (r.duration ? `${r.duration} min` : "—"), Clock3],
-        ["Max participants", (r) => r.maximumParticipants ?? "—", Users],
-        ["Activity type", (r) => r.activityCategory ?? "—", Activity],
+        ["Bookings", (r, b) => b.length, Ticket],
+        ["Duration", (r) => (r.duration ? `${r.duration} min` : 0), Clock3],
+        ["Max participants", (r) => r.maximumParticipants ?? 0, Users],
+        ["Activity type", (r) => r.activityCategory || 0, Activity],
       ],
       management: [
         { path: "session", title: "Session setup", description: "Session duration and participant limits.", fields: ["duration", "minimumParticipants", "maximumParticipants"], icon: Clock3 },

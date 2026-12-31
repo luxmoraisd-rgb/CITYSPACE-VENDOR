@@ -6,6 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class VendorGstRequest {
 
@@ -13,10 +14,7 @@ public class VendorGstRequest {
     private String vendorId;
 
     @NotBlank(message = "GST number is required")
-    @Pattern(
-        regexp = "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
-        message = "Invalid GST number format"
-    )
+    @Pattern(regexp = "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", message = "Invalid GST number format")
     private String gstNumber;
 
     @NotBlank(message = "Legal name is required")
@@ -26,8 +24,9 @@ public class VendorGstRequest {
     private String businessType;
 
     @NotBlank(message = "Registration number is required")
+    @jakarta.validation.constraints.Size(max = 20, message = "Registration number cannot exceed 20 characters")
+    @Pattern(regexp = "^[A-Za-z0-9]+$", message = "Registration number must contain only letters and numbers")
     private String registrationNumber;
-
     @NotBlank(message = "Business address is required")
     private String businessAddress;
 

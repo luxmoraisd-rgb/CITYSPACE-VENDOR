@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{title}}</title>
+</head>
+
+<body style="margin:0;padding:25px 10px;background-color:#eef1f7;
+             font-family:Arial,Helvetica,sans-serif;color:#292a31;">
+
+<table role="presentation" width="100%" cellpadding="0"
+       cellspacing="0" border="0">
+
+    <tr>
+        <td align="center">
+
+            <table role="presentation" width="600" cellpadding="0"
+                   cellspacing="0" border="0"
+                   style="width:100%;max-width:600px;
+                          background-color:#ffffff;
+                          border-collapse:collapse;">
+
+                <!-- HEADER -->
+                <tr>
+                    <td align="center"
+                        style="background-color:#1b1d27;
+                               padding:25px 20px;
+                               color:#ffffff;">
+
+                        <img src="cid:{{logo_cid}}"
+                             width="170"
+                             alt="CitySpace"
+                             style="display:block;
+                                    width:170px;
+                                    max-width:100%;
+                                    height:auto;
+                                    border:0;">
+
+                        <p style="margin:14px 0 0;
+                                  font-size:11px;
+                                  letter-spacing:2px;
+                                  color:#d4d4d8;">
+                            ACCOUNT SECURITY NOTIFICATION
+                        </p>
+
+                    </td>
+                </tr>
+
+                <!-- EMAIL CONTENT -->
+                <tr>
+                    <td style="padding:30px;color:#333333;">
+
+                        <!-- TITLE -->
+                        <h1 style="color:#1b1d27;
+                                   margin:0 0 20px;
+                                   font-size:22px;
+                                   line-height:1.4;
+                                   font-weight:bold;">
+                            {{title}}
+                        </h1>
+
+                        <!-- USER GREETING -->
+                        <p style="font-size:14px;
+                                  line-height:1.7;
+                                  margin:0 0 15px;">
+                            Hello <strong>{{username}}</strong>,
+                        </p>
+
+                        <!-- DESCRIPTION -->
+                        <p style="font-size:14px;
+                                  line-height:1.8;
+                                  margin:0 0 20px;
+                                  color:#444444;">
+                            {{description}}
+                        </p>
+
+                        <!-- OTP SECTION -->
+                        <table role="presentation"
+                               width="100%"
+                               cellpadding="0"
+                               cellspacing="0"
+                               border="0"
+                               style="background-color:#f4f5f7;
+                                      border:1px solid #e0e2e7;
+                                      border-radius:8px;
+                                      margin:25px 0;">
+
+                            <tr>
+                                <td align="center"
+                                    style="padding:25px 10px;">
+
+                                    <p style="font-size:13px;
+                                              color:#555555;
+                                              margin:0 0 15px;
+                                              letter-spacing:1px;
+                                              font-weight:bold;">
+                                        YOUR VERIFICATION CODE
+                                    </p>
+
+                                    <p style="font-size:34px;
+                                              letter-spacing:6px;
+                                              color:#1b1d27;
+                                              font-weight:bold;
+                                              margin:0;
+                                              line-height:1.4;">
+                                        {{otp_code}}
+                                    </p>
+
+                                    <p style="font-size:13px;
+                                              color:#936500;
+                                              margin:15px 0 0;
+                                              font-weight:bold;">
+                                        Valid for {{validity}} only
+                                    </p>
+
+                                    <p style="font-size:12px;
+                                              color:#666666;
+                                              margin:10px 0 0;
+                                              line-height:1.6;">
+                                        Please enter this code before it expires
+                                        to complete your verification.
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        </table>
+
+                        <!-- IMPORTANT SECURITY INFORMATION -->
+                        <h2 style="color:#1b1d27;
+                                   font-size:17px;
+                                   margin:25px 0 12px;
+                                   font-weight:bold;">
+                            Important Security Information
+                        </h2>
+
+                        <p style="font-size:13px;
+                                  line-height:1.7;
+                                  color:#444444;
+                                  margin:0 0 12px;">
+                            To protect your CitySpace vendor account,
+                            personal information, business details, and
+                            financial data, please follow the security
+                            guidelines below.
+                        </p>
+
+                        <ul style="font-size:13px;
+                                   line-height:1.8;
+                                   padding-left:20px;
+                                   margin:10px 0 20px;
+                                   color:#444444;">
+
+                            <!-- SECURITY POINT 1 -->
+                            <li style="margin-bottom:12px;">
+
+                                <strong style="color:#1b1d27;">
+                                    Verification Code Validity:
+                                </strong>
+
+                                This verification code is valid for
+                                <strong>{{validity}}</strong> only.
+                                Enter it exclusively on the official
+                                CitySpace application or website.
+                                Once the code expires, please request
+                                a new verification code to complete
+                                the process securely.
+
+                            </li>
+
+                            <!-- SECURITY POINT 2 -->
+                            <li style="margin-bottom:12px;">
+
+                                <strong style="color:#1b1d27;">
+                                    Protect Your Account:
+                                </strong>
+
+                                Never share your OTP, password, or login
+                                credentials with anyone, including
+                                CitySpace employees and support
+                                representatives. Always use a strong
+                                and unique password, avoid unsecured
+                                networks, and sign out of your account
+                                after using shared devices.
+
+                            </li>
+
+                            <!-- SECURITY POINT 3 -->
+                            <li style="margin-bottom:12px;">
+
+                                <strong style="color:#1b1d27;">
+                                    Stay Alert Against Fraud:
+                                </strong>
+
+                                Avoid suspicious links, unknown
+                                attachments, and requests for confidential
+                                information through phone calls, emails,
+                                SMS, WhatsApp, or social media platforms.
+                                If you notice any suspicious activity
+                                or unauthorized access, immediately
+                                contact CitySpace Support through
+                                official support channels.
+
+                            </li>
+
+                        </ul>
+
+                        <!-- SECURITY REMINDER -->
+                        <table role="presentation"
+                               width="100%"
+                               cellpadding="0"
+                               cellspacing="0"
+                               border="0"
+                               style="background-color:#fff8e8;
+                                      border-left:4px solid #c58b0a;
+                                      margin:20px 0;">
+
+                            <tr>
+                                <td style="padding:16px;">
+
+                                    <p style="font-size:14px;
+                                              font-weight:bold;
+                                              color:#805500;
+                                              margin:0 0 8px;">
+                                        Security Reminder
+                                    </p>
+
+                                    <p style="font-size:13px;
+                                              line-height:1.7;
+                                              color:#555555;
+                                              margin:0;">
+                                        {{security_note}}
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        </table>
+
+                        <!-- CLOSING MESSAGE -->
+                        <p style="font-size:13px;
+                                  line-height:1.8;
+                                  color:#444444;
+                                  margin:20px 0;">
+                            Your account security and privacy are
+                            important to us. We appreciate your
+                            cooperation in maintaining a safe and
+                            secure environment for your business
+                            activities on CitySpace.
+                        </p>
+
+                        <p style="font-size:13px;
+                                  line-height:1.8;
+                                  color:#444444;
+                                  margin:15px 0;">
+                            Thank you for choosing CitySpace as your
+                            trusted business partner.
+                        </p>
+
+                        <!-- SIGNATURE -->
+                        <p style="font-size:14px;
+                                  line-height:1.7;
+                                  margin:22px 0 5px;
+                                  color:#333333;">
+                            Best regards,<br>
+                            <strong>CitySpace Support Team</strong>
+                        </p>
+
+                    </td>
+                </tr>
+
+                <!-- FOOTER -->
+                <tr>
+                    <td align="center"
+                        style="background-color:#1b1d27;
+                               color:#d4d4d8;
+                               padding:22px 20px;
+                               font-size:11px;
+                               line-height:1.8;">
+
+                        <p style="margin:0 0 8px;
+                                  font-size:13px;
+                                  font-weight:bold;
+                                  color:#ffffff;">
+                            CitySpace
+                        </p>
+
+                        <p style="margin:0 0 8px;">
+                            &copy; CitySpace. All rights reserved.
+                        </p>
+
+                        <p style="margin:0 0 8px;">
+                            This is an automated email notification.
+                            Please do not reply to this email.
+                        </p>
+
+                        <p style="margin:0;">
+                            For assistance, please contact CitySpace
+                            Support through the official application
+                            or website.
+                        </p>
+
+                    </td>
+                </tr>
+
+            </table>
+
+        </td>
+    </tr>
+
+</table>
+
+</body>
+</html>

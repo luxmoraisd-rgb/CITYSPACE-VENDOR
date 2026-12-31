@@ -2,12 +2,27 @@ import { useEffect, useState } from "react";
 import { MapPin, Navigation, Search, X } from "lucide-react";
 import "./LocationPickerModal.css";
 
+export const DINING_CATEGORY_LOCATIONS = [
+  "Mumbai",
+  "Delhi",
+  "Bengaluru",
+  "Hyderabad",
+  "Ahmedabad",
+  "Chennai",
+  "Kolkata",
+  "Pune",
+  "Jaipur",
+  "Surat",
+  "Lucknow",
+  "Kochi",
+];
+
 const POPULAR_CITIES = [
   { name: "Mumbai", state: "Maharashtra", landmark: "Gateway of India", image: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=400&q=80" },
   { name: "Delhi", state: "Delhi NCR", landmark: "India Gate", image: "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=400&q=80" },
   { name: "Bengaluru", state: "Karnataka", landmark: "Vidhana Soudha", image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=400&q=80" },
   { name: "Hyderabad", state: "Telangana", landmark: "Charminar", image: "https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=400&q=80" },
-  { name: "Ahmedabad", state: "Gujarat", landmark: "Atal Bridge", image: "https://images.unsplash.com/photo-1616886361860-2fc165688d01?auto=format&fit=crop&w=400&q=80" },
+  { name: "Ahmedabad", state: "Gujarat", landmark: "Atal Bridge", image: "https://images.unsplash.com/photo-1693629704084-0f4600ba9ffd?auto=format&fit=crop&w=400&q=80" },
   { name: "Chennai", state: "Tamil Nadu", landmark: "Marina & Central", image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=400&q=80" },
   { name: "Kolkata", state: "West Bengal", landmark: "Victoria Memorial", image: "https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=400&q=80" },
   { name: "Pune", state: "Maharashtra", landmark: "Shaniwar Wada", image: "https://images.unsplash.com/photo-1625244724120-1fd1d34d00f6?auto=format&fit=crop&w=400&q=80" },
@@ -99,18 +114,30 @@ export default function LocationPickerModal({ open, onClose, onSelect }) {
           c.landmark.toLowerCase().includes(q)
       )
     : POPULAR_CITIES;
+  const exactLocation = DINING_CATEGORY_LOCATIONS.find(
+    (city) => city.toLowerCase() === q
+  );
 
   const choose = (value) => {
+    if (!DINING_CATEGORY_LOCATIONS.includes(value)) {
+      setGeoError("Please select a valid location from the list.");
+      return;
+    }
     onSelect?.(value);
     setGeoError("");
     onClose?.();
   };
 
   const handleUseCurrentLocation = () => {
+    if (!window.isSecureContext) {
+      setGeoError("Current location requires a secure connection (HTTPS).");
+      return;
+    }
     if (!navigator.geolocation) {
       setGeoError("Geolocation is not supported in this browser.");
       return;
     }
+
     setDetecting(true);
     setGeoError("");
     navigator.geolocation.getCurrentPosition(
@@ -132,7 +159,7 @@ export default function LocationPickerModal({ open, onClose, onSelect }) {
           } catch {
             // ignore storage errors
           }
-          choose(label);
+          choose(city);
         } catch (err) {
           setGeoError(err.message || "Could not detect your city. Please select a city below.");
         } finally {
@@ -141,9 +168,17 @@ export default function LocationPickerModal({ open, onClose, onSelect }) {
       },
       (err) => {
         setDetecting(false);
-        setGeoError(err.message || "Location permission denied. Please select a city below.");
+        if (err.code === 1) {
+          setGeoError("Location access is blocked. Allow location access for this site in your browser settings, then try again.");
+        } else if (err.code === 2) {
+          setGeoError("Your location is unavailable. Check your device location settings and try again.");
+        } else if (err.code === 3) {
+          setGeoError("Location detection timed out. Please try again.");
+        } else {
+          setGeoError("Could not detect your location. Please try again or select a city below.");
+        }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 }
     );
   };
 
@@ -165,18 +200,22 @@ export default function LocationPickerModal({ open, onClose, onSelect }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && search.trim()) {
+              if (e.key === "Enter") {
                 e.preventDefault();
-                choose(search.trim());
+                if (exactLocation) {
+                  choose(exactLocation);
+                } else {
+                  setGeoError("Please select a valid location from the list.");
+                }
               }
             }}
           />
         </div>
 
-        {q && (
-          <button type="button" className="vm-loc-custom-btn" onClick={() => choose(search.trim())}>
+        {exactLocation && (
+          <button type="button" className="vm-loc-custom-btn" onClick={() => choose(exactLocation)}>
             <MapPin size={15} />
-            Use this location: <strong>{search.trim()}</strong>
+            Use this location: <strong>{exactLocation}</strong>
           </button>
         )}
 
@@ -205,7 +244,7 @@ export default function LocationPickerModal({ open, onClose, onSelect }) {
                       // ignore storage errors
                     }
                   }
-                  choose(place.label);
+                  choose(place.city);
                 }}
               >
                 <MapPin size={15} className="vm-loc-result-pin" />

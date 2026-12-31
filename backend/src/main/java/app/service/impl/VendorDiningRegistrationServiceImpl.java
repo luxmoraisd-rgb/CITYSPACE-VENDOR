@@ -1,6 +1,5 @@
 package app.service.impl;
 
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -66,7 +65,6 @@ import app.util.CloudinaryImageUtil;
 import app.util.CloudinaryImageUtil.CloudinaryAsset;
 import app.util.FileStorageUtil;
 
-
 @Service
 public class VendorDiningRegistrationServiceImpl
         implements VendorDiningRegistrationService {
@@ -82,8 +80,6 @@ public class VendorDiningRegistrationServiceImpl
     @Autowired
     private CloudinaryImageDeleteService cloudinaryImageDeleteService;
 
-   
-
     @Autowired
     private FileStorageUtil fileStorageUtil;
 
@@ -91,205 +87,199 @@ public class VendorDiningRegistrationServiceImpl
             .map(Enum::name)
             .collect(Collectors.toList());
 
+    // ==========================================
+    // 1. CREATE OFFER
+    // ==========================================
 
- // ==========================================
- // 1. CREATE OFFER
- // ==========================================
+    @Override
+    @Transactional
+    public OfferResponse createOffer(String vendorId, OfferRequest request) {
 
- @Override
- @Transactional
- public OfferResponse createOffer(String vendorId, OfferRequest request) {
+        validateVendorId(vendorId);
+        validateRequest(request);
 
-     validateVendorId(vendorId);
-     validateRequest(request);
+        // Check whether the event belongs to this vendor
+        boolean eventExists = vendorDiningRegistrationDao.existsEventForVendor(
+                request.getId(), vendorId);
 
-     // Check whether the event belongs to this vendor
-     boolean eventExists =
-             vendorDiningRegistrationDao.existsEventForVendor(
-                     request.getId(), vendorId);
+        if (!eventExists) {
+            throw new InvalidDiningRequestException(
+                    "Event does not belong to this vendor");
+        }
 
-     if (!eventExists) {
-         throw new InvalidDiningRequestException(
-                 "Event does not belong to this vendor");
-     }
+        String offerId = generateOfferId();
+        LocalDateTime now = LocalDateTime.now();
 
-     String offerId = generateOfferId();
-     LocalDateTime now = LocalDateTime.now();
+        Offer offer = new Offer();
 
-     Offer offer = new Offer();
+        offer.setOfferId(offerId);
+        offer.setId(request.getId());
+        offer.setOfferTitle(request.getOfferTitle().trim());
+        offer.setOfferDescription(request.getOfferDescription());
+        offer.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
+        offer.setEndDate(request.getEndDate() != null ? request.getEndDate().atStartOfDay() : null);
+        offer.setStartTime(request.getStartTime());
+        offer.setEndTime(request.getEndTime());
 
-     offer.setOfferId(offerId);
-     offer.setId(request.getId());
-     offer.setOfferTitle(request.getOfferTitle().trim());
-     offer.setOfferDescription(request.getOfferDescription());
-     offer.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
-     offer.setEndDate(request.getEndDate() != null ? request.getEndDate().atStartOfDay() : null);
-     offer.setStartTime(request.getStartTime());
-     offer.setEndTime(request.getEndTime());
+        offer.setValidAllDay(
+                request.getValidAllDay() != null
+                        ? request.getValidAllDay()
+                        : false);
 
-     offer.setValidAllDay(
-             request.getValidAllDay() != null
-                     ? request.getValidAllDay() : false);
+        offer.setSlotsLeft(request.getSlotsLeft());
 
-     offer.setSlotsLeft(request.getSlotsLeft());
+        offer.setBookingRequired(
+                request.getBookingRequired() != null
+                        ? request.getBookingRequired()
+                        : false);
 
-     offer.setBookingRequired(
-             request.getBookingRequired() != null
-                     ? request.getBookingRequired() : false);
+        offer.setStatus(
+                request.getStatus() != null
+                        ? request.getStatus()
+                        : "ACTIVE");
 
-     offer.setStatus(
-             request.getStatus() != null
-                     ? request.getStatus() : "ACTIVE");
+        offer.setCreatedAt(now);
+        offer.setCreatedBy(vendorId);
 
-     offer.setCreatedAt(now);
-     offer.setCreatedBy(vendorId);
+        boolean saved = vendorDiningRegistrationDao.saveOffer(offer);
 
-     boolean saved = vendorDiningRegistrationDao.saveOffer(offer);
+        if (!saved) {
+            throw new DiningOperationException(
+                    "Failed to create offer");
+        }
 
-     if (!saved) {
-         throw new DiningOperationException(
-                 "Failed to create offer");
-     }
+        return convertToResponse(offer);
+    }
 
-     return convertToResponse(offer);
- }
+    // ==========================================
+    // 2. GET ALL OFFERS
+    // ==========================================
 
-//==========================================
-//2. GET ALL OFFERS
-//==========================================
+    @Override
+    public List<OfferResponse> getAllOffers(String vendorId) {
 
-@Override
-public List<OfferResponse> getAllOffers(String vendorId) {
+        validateVendorId(vendorId);
 
-  validateVendorId(vendorId);
+        List<Offer> offers = vendorDiningRegistrationDao.getAllOffers(vendorId);
 
-  List<Offer> offers =
-          vendorDiningRegistrationDao.getAllOffers(vendorId);
+        return offers.stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
 
-  return offers.stream()
-          .map(this::convertToResponse)
-          .collect(Collectors.toList());
-}
+    // ==========================================
+    // 3. GET OFFER BY ID
+    // ==========================================
 
+    @Override
+    public OfferResponse getOfferById(
+            String offerId, String vendorId) {
 
-//==========================================
-//3. GET OFFER BY ID
-//==========================================
+        validateOfferId(offerId);
+        validateVendorId(vendorId);
 
-@Override
-public OfferResponse getOfferById(
-     String offerId, String vendorId) {
+        Offer offer = vendorDiningRegistrationDao.getOfferById(
+                offerId, vendorId);
 
- validateOfferId(offerId);
- validateVendorId(vendorId);
+        if (offer == null) {
+            throw new OfferNotFoundException(
+                    "Offer not found");
+        }
 
- Offer offer =
-         vendorDiningRegistrationDao.getOfferById(
-                 offerId, vendorId);
+        return convertToResponse(offer);
+    }
 
- if (offer == null) {
-     throw new OfferNotFoundException(
-             "Offer not found");
- }
+    // ==========================================
+    // 4. UPDATE OFFER
+    // ==========================================
 
- return convertToResponse(offer);
-}
+    @Override
+    @Transactional
+    public OfferResponse updateOffer(
+            String offerId,
+            String vendorId,
+            OfferRequest request) {
 
+        validateOfferId(offerId);
+        validateVendorId(vendorId);
+        validateRequest(request);
 
-//==========================================
-//4. UPDATE OFFER
-//==========================================
+        Offer existingOffer = vendorDiningRegistrationDao.getOfferById(
+                offerId, vendorId);
 
-@Override
-@Transactional
-public OfferResponse updateOffer(
-     String offerId,
-     String vendorId,
-     OfferRequest request) {
+        if (existingOffer == null) {
+            throw new OfferNotFoundException(
+                    "Offer not found");
+        }
 
- validateOfferId(offerId);
- validateVendorId(vendorId);
- validateRequest(request);
+        existingOffer.setOfferTitle(
+                request.getOfferTitle().trim());
 
- Offer existingOffer =
-         vendorDiningRegistrationDao.getOfferById(
-                 offerId, vendorId);
+        existingOffer.setOfferDescription(
+                request.getOfferDescription());
 
- if (existingOffer == null) {
-     throw new OfferNotFoundException(
-             "Offer not found");
- }
+        existingOffer.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
+        existingOffer.setEndDate(request.getEndDate() != null ? request.getEndDate().atStartOfDay() : null);
+        existingOffer.setStartTime(request.getStartTime());
+        existingOffer.setEndTime(request.getEndTime());
 
- existingOffer.setOfferTitle(
-         request.getOfferTitle().trim());
+        existingOffer.setValidAllDay(
+                request.getValidAllDay() != null
+                        ? request.getValidAllDay()
+                        : false);
 
- existingOffer.setOfferDescription(
-         request.getOfferDescription());
+        existingOffer.setSlotsLeft(request.getSlotsLeft());
 
- existingOffer.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
- existingOffer.setEndDate(request.getEndDate() != null ? request.getEndDate().atStartOfDay() : null);
- existingOffer.setStartTime(request.getStartTime());
- existingOffer.setEndTime(request.getEndTime());
+        existingOffer.setBookingRequired(
+                request.getBookingRequired() != null
+                        ? request.getBookingRequired()
+                        : false);
 
- existingOffer.setValidAllDay(
-         request.getValidAllDay() != null
-                 ? request.getValidAllDay() : false);
+        existingOffer.setStatus(request.getStatus());
+        existingOffer.setUpdatedAt(LocalDateTime.now());
+        existingOffer.setUpdatedBy(vendorId);
 
- existingOffer.setSlotsLeft(request.getSlotsLeft());
+        boolean updated = vendorDiningRegistrationDao.updateOffer(
+                existingOffer, vendorId);
 
- existingOffer.setBookingRequired(
-         request.getBookingRequired() != null
-                 ? request.getBookingRequired() : false);
+        if (!updated) {
+            throw new DiningOperationException(
+                    "Failed to update offer");
+        }
 
- existingOffer.setStatus(request.getStatus());
- existingOffer.setUpdatedAt(LocalDateTime.now());
- existingOffer.setUpdatedBy(vendorId);
+        return convertToResponse(existingOffer);
+    }
 
- boolean updated =
-         vendorDiningRegistrationDao.updateOffer(
-                 existingOffer, vendorId);
+    // ==========================================
+    // 5. DELETE OFFER
+    // ==========================================
 
- if (!updated) {
-     throw new DiningOperationException(
-             "Failed to update offer");
- }
+    @Override
+    @Transactional
+    public boolean deleteOffer(
+            String offerId, String vendorId) {
 
- return convertToResponse(existingOffer);
-}
+        validateOfferId(offerId);
+        validateVendorId(vendorId);
 
-//==========================================
-//5. DELETE OFFER
-//==========================================
+        Offer existingOffer = vendorDiningRegistrationDao.getOfferById(
+                offerId, vendorId);
 
-@Override
-@Transactional
-public boolean deleteOffer(
-     String offerId, String vendorId) {
+        if (existingOffer == null) {
+            throw new OfferNotFoundException(
+                    "Offer not found");
+        }
 
- validateOfferId(offerId);
- validateVendorId(vendorId);
+        boolean deleted = vendorDiningRegistrationDao.deleteOffer(
+                offerId, vendorId);
 
- Offer existingOffer =
-         vendorDiningRegistrationDao.getOfferById(
-                 offerId, vendorId);
+        if (!deleted) {
+            throw new DiningOperationException(
+                    "Failed to delete offer");
+        }
 
- if (existingOffer == null) {
-     throw new OfferNotFoundException(
-             "Offer not found");
- }
-
- boolean deleted =
-         vendorDiningRegistrationDao.deleteOffer(
-                 offerId, vendorId);
-
- if (!deleted) {
-     throw new DiningOperationException(
-             "Failed to delete offer");
- }
-
- return true;
-}
-
+        return true;
+    }
 
     // ==========================================
     // 6. GET RESTAURANT DETAILS
@@ -300,8 +290,7 @@ public boolean deleteOffer(
 
         validateVendorId(vendorId);
 
-        RestaurantDetails details =
-                vendorDiningRegistrationDao.getRestaurantDetails(vendorId);
+        RestaurantDetails details = vendorDiningRegistrationDao.getRestaurantDetails(vendorId);
 
         if (details == null) {
             throw new RestaurantDetailsNotFoundException(
@@ -314,7 +303,7 @@ public boolean deleteOffer(
 
         return details;
     }
-   
+
     @Override
     @Transactional
     public RestaurantDetails createRestaurantDetails(
@@ -387,9 +376,8 @@ public boolean deleteOffer(
 
         validateVendorId(details.getId());
 
-        RestaurantDetails existing =
-                vendorDiningRegistrationDao.getRestaurantDetails(
-                        details.getId());
+        RestaurantDetails existing = vendorDiningRegistrationDao.getRestaurantDetails(
+                details.getId());
 
         if (existing != null) {
             throw new DiningConflictException(
@@ -406,8 +394,7 @@ public boolean deleteOffer(
         details.setUpdatedAt(now);
         details.setUpdatedBy(details.getId());
 
-        boolean saved =
-                vendorDiningRegistrationDao.saveRestaurantDetails(details);
+        boolean saved = vendorDiningRegistrationDao.saveRestaurantDetails(details);
 
         if (!saved) {
             throw new DiningOperationException(
@@ -416,7 +403,6 @@ public boolean deleteOffer(
 
         return true;
     }
-
 
     // ==========================================
     // 8. UPDATE CUISINE AND FACILITIES
@@ -467,150 +453,142 @@ public boolean deleteOffer(
     // 9. UPDATE MENU IMAGES
     // ==========================================
 
+    @Override
+    @Transactional
+    public MenuImagesResponse uploadMenuImages(
+            String vendorId,
+            MultipartFile[] files) {
 
-@Override
-@Transactional
-public MenuImagesResponse uploadMenuImages(
-        String vendorId,
-        MultipartFile[] files) {
+        validateVendorId(vendorId);
 
-    validateVendorId(vendorId);
+        RestaurantDetails details = vendorDiningRegistrationDao
+                .getRestaurantDetailsByVendorId(vendorId);
 
-    RestaurantDetails details =
-            vendorDiningRegistrationDao
-                    .getRestaurantDetailsByVendorId(vendorId);
+        if (details == null) {
+            throw new RestaurantDetailsNotFoundException(
+                    "Restaurant details not found for vendor: " + vendorId);
+        }
 
-    if (details == null) {
-        throw new RestaurantDetailsNotFoundException(
-                "Restaurant details not found for vendor: " + vendorId);
-    }
+        List<String> uploadedUrls = cloudinaryImageUtil.storeFiles(
+                "cityspace/dining/menus/" + vendorId,
+                files);
 
-    List<String> uploadedUrls = cloudinaryImageUtil.storeFiles(
-            "cityspace/dining/menus/" + vendorId,
-            files
-    );
-
-    List<String> mergedUrls = new ArrayList<>();
-    if (details.getMenuImages() != null) {
-        for (String existingUrl : details.getMenuImages()) {
-            if (StringUtils.hasText(existingUrl)) {
-                mergedUrls.add(cloudinaryImageUtil.toStorageUrl(existingUrl));
+        List<String> mergedUrls = new ArrayList<>();
+        if (details.getMenuImages() != null) {
+            for (String existingUrl : details.getMenuImages()) {
+                if (StringUtils.hasText(existingUrl)) {
+                    mergedUrls.add(cloudinaryImageUtil.toStorageUrl(existingUrl));
+                }
             }
         }
-    }
-    mergedUrls.addAll(uploadedUrls);
+        mergedUrls.addAll(uploadedUrls);
 
-    details.setMenuImages(mergedUrls);
-    details.setUpdatedAt(LocalDateTime.now());
-    details.setUpdatedBy(vendorId);
+        details.setMenuImages(mergedUrls);
+        details.setUpdatedAt(LocalDateTime.now());
+        details.setUpdatedBy(vendorId);
 
-    boolean updated =
-            vendorDiningRegistrationDao.updateMenuImages(details);
+        boolean updated = vendorDiningRegistrationDao.updateMenuImages(details);
 
-    if (!updated) {
-        for (String uploadedUrl : uploadedUrls) {
-            try {
-                cloudinaryImageDeleteService.deleteFile(uploadedUrl);
-            } catch (Exception ignored) {
+        if (!updated) {
+            for (String uploadedUrl : uploadedUrls) {
+                try {
+                    cloudinaryImageDeleteService.deleteFile(uploadedUrl);
+                } catch (Exception ignored) {
+                }
             }
+            throw new DiningOperationException(
+                    "Unable to update menu images");
         }
-        throw new DiningOperationException(
-                "Unable to update menu images");
+
+        MenuImagesResponse response = new MenuImagesResponse();
+        response.setVendorId(vendorId);
+        response.setMenuImages(cloudinaryImageUtil.toSignedUrls(mergedUrls));
+
+        return response;
     }
 
-   
+    @Override
+    @Transactional
+    public MenuImagesResponse deleteMenuImage(
+            String vendorId,
+            String imagePath) {
 
-    MenuImagesResponse response = new MenuImagesResponse();
-    response.setVendorId(vendorId);
-    response.setMenuImages(cloudinaryImageUtil.toSignedUrls(mergedUrls));
-
-    return response;
-}
-
-@Override
-@Transactional
-public MenuImagesResponse deleteMenuImage(
-        String vendorId,
-        String imagePath) {
-
-    validateVendorId(vendorId);
-    if (!StringUtils.hasText(imagePath)) {
-        throw new InvalidDiningRequestException("Menu image path is required");
-    }
-
-    RestaurantDetails details =
-            vendorDiningRegistrationDao.getRestaurantDetailsByVendorId(vendorId);
-
-    if (details == null || details.getMenuImages() == null || details.getMenuImages().isEmpty()) {
-        throw new RestaurantDetailsNotFoundException(
-                "Menu image not found for vendor: " + vendorId);
-    }
-
-    String targetNormalized = cloudinaryImageUtil.toStorageUrl(imagePath.trim());
-    CloudinaryAsset targetAsset = CloudinaryImageUtil.parseAsset(imagePath.trim());
-
-    String matchedStoredUrl = null;
-    List<String> remainingImages = new ArrayList<>();
-    for (String existing : details.getMenuImages()) {
-        if (!StringUtils.hasText(existing)) {
-            continue;
+        validateVendorId(vendorId);
+        if (!StringUtils.hasText(imagePath)) {
+            throw new InvalidDiningRequestException("Menu image path is required");
         }
-        if (matchedStoredUrl == null && isSameMenuImage(existing, imagePath.trim(), targetNormalized, targetAsset)) {
-            matchedStoredUrl = existing;
-            continue;
+
+        RestaurantDetails details = vendorDiningRegistrationDao.getRestaurantDetailsByVendorId(vendorId);
+
+        if (details == null || details.getMenuImages() == null || details.getMenuImages().isEmpty()) {
+            throw new RestaurantDetailsNotFoundException(
+                    "Menu image not found for vendor: " + vendorId);
         }
-        remainingImages.add(existing);
-    }
 
-    if (matchedStoredUrl == null) {
-        throw new RestaurantDetailsNotFoundException(
-                "Menu image not found for vendor: " + vendorId);
-    }
+        String targetNormalized = cloudinaryImageUtil.toStorageUrl(imagePath.trim());
+        CloudinaryAsset targetAsset = CloudinaryImageUtil.parseAsset(imagePath.trim());
 
-    details.setMenuImages(remainingImages);
-    details.setUpdatedAt(LocalDateTime.now());
-    details.setUpdatedBy(vendorId);
-
-    if (!vendorDiningRegistrationDao.updateMenuImages(details)) {
-        throw new DiningOperationException("Unable to delete menu image");
-    }
-
-    try {
-        if (CloudinaryImageUtil.parseAsset(matchedStoredUrl) != null) {
-            cloudinaryImageDeleteService.deleteFile(matchedStoredUrl);
-        } else if (fileStorageUtil != null) {
-            fileStorageUtil.deleteFile(matchedStoredUrl);
+        String matchedStoredUrl = null;
+        List<String> remainingImages = new ArrayList<>();
+        for (String existing : details.getMenuImages()) {
+            if (!StringUtils.hasText(existing)) {
+                continue;
+            }
+            if (matchedStoredUrl == null
+                    && isSameMenuImage(existing, imagePath.trim(), targetNormalized, targetAsset)) {
+                matchedStoredUrl = existing;
+                continue;
+            }
+            remainingImages.add(existing);
         }
-    } catch (RuntimeException ex) {
-        logger.warn("Menu image file cleanup warning for {}: {}", matchedStoredUrl, ex.getMessage());
+
+        if (matchedStoredUrl == null) {
+            throw new RestaurantDetailsNotFoundException(
+                    "Menu image not found for vendor: " + vendorId);
+        }
+
+        details.setMenuImages(remainingImages);
+        details.setUpdatedAt(LocalDateTime.now());
+        details.setUpdatedBy(vendorId);
+
+        if (!vendorDiningRegistrationDao.updateMenuImages(details)) {
+            throw new DiningOperationException("Unable to delete menu image");
+        }
+
+        try {
+            if (CloudinaryImageUtil.parseAsset(matchedStoredUrl) != null) {
+                cloudinaryImageDeleteService.deleteFile(matchedStoredUrl);
+            } else if (fileStorageUtil != null) {
+                fileStorageUtil.deleteFile(matchedStoredUrl);
+            }
+        } catch (RuntimeException ex) {
+            logger.warn("Menu image file cleanup warning for {}: {}", matchedStoredUrl, ex.getMessage());
+        }
+
+        MenuImagesResponse response = new MenuImagesResponse();
+        response.setVendorId(vendorId);
+        response.setMenuImages(cloudinaryImageUtil.toSignedUrls(remainingImages));
+        return response;
     }
 
-
-    MenuImagesResponse response = new MenuImagesResponse();
-    response.setVendorId(vendorId);
-    response.setMenuImages(cloudinaryImageUtil.toSignedUrls(remainingImages));
-    return response;
-}
-
-private static boolean isSameMenuImage(
-        String existing,
-        String rawInput,
-        String normalizedInput,
-        CloudinaryAsset targetAsset) {
-    if (existing.equals(rawInput) || existing.equals(normalizedInput)) {
-        return true;
-    }
-    if (targetAsset != null) {
-        CloudinaryAsset existingAsset = CloudinaryImageUtil.parseAsset(existing);
-        if (existingAsset != null && existingAsset.publicId().equals(targetAsset.publicId())) {
+    private static boolean isSameMenuImage(
+            String existing,
+            String rawInput,
+            String normalizedInput,
+            CloudinaryAsset targetAsset) {
+        if (existing.equals(rawInput) || existing.equals(normalizedInput)) {
             return true;
         }
+        if (targetAsset != null) {
+            CloudinaryAsset existingAsset = CloudinaryImageUtil.parseAsset(existing);
+            if (existingAsset != null && existingAsset.publicId().equals(targetAsset.publicId())) {
+                return true;
+            }
+        }
+        String cleanExisting = existing.replace("\\", "/");
+        String cleanInput = rawInput.replace("\\", "/");
+        return cleanExisting.endsWith("/" + cleanInput) || cleanInput.endsWith("/" + cleanExisting);
     }
-    String cleanExisting = existing.replace("\\", "/");
-    String cleanInput = rawInput.replace("\\", "/");
-    return cleanExisting.endsWith("/" + cleanInput) || cleanInput.endsWith("/" + cleanExisting);
-}
-
 
     // ==========================================
     // 10. OFFER ID GENERATION
@@ -618,16 +596,14 @@ private static boolean isSameMenuImage(
 
     private String generateOfferId() {
 
-        String latestId =
-                vendorDiningRegistrationDao.getLatestOfferId();
+        String latestId = vendorDiningRegistrationDao.getLatestOfferId();
 
         if (latestId == null || latestId.trim().isEmpty()) {
             return "CSOF001";
         }
 
-        Matcher matcher =
-                Pattern.compile("^CSOF(\\d+)$")
-                        .matcher(latestId);
+        Matcher matcher = Pattern.compile("^CSOF(\\d+)$")
+                .matcher(latestId);
 
         if (!matcher.matches()) {
             throw new DiningOperationException(
@@ -639,23 +615,20 @@ private static boolean isSameMenuImage(
         return String.format("CSOF%03d", number + 1);
     }
 
-
     // ==========================================
     // 11. RESTAURANT DETAILS ID GENERATION
     // ==========================================
 
     private String generateRestaurantDetailsId() {
 
-        String latestId =
-                vendorDiningRegistrationDao.getLatestDetailsId();
+        String latestId = vendorDiningRegistrationDao.getLatestDetailsId();
 
         if (latestId == null || latestId.trim().isEmpty()) {
             return "CSRD001";
         }
 
-        Matcher matcher =
-                Pattern.compile("^CSRD(\\d+)$")
-                        .matcher(latestId);
+        Matcher matcher = Pattern.compile("^CSRD(\\d+)$")
+                .matcher(latestId);
 
         if (!matcher.matches()) {
             throw new DiningOperationException(
@@ -666,7 +639,6 @@ private static boolean isSameMenuImage(
 
         return String.format("CSRD%03d", number + 1);
     }
-
 
     // ==========================================
     // 12. REQUEST VALIDATION
@@ -738,7 +710,6 @@ private static boolean isSameMenuImage(
         }
     }
 
-
     // ==========================================
     // 13. VENDOR ID VALIDATION
     // ==========================================
@@ -753,7 +724,6 @@ private static boolean isSameMenuImage(
         }
     }
 
-
     // ==========================================
     // 14. OFFER ID VALIDATION
     // ==========================================
@@ -767,7 +737,6 @@ private static boolean isSameMenuImage(
                     "Offer ID is required");
         }
     }
-
 
     // ==========================================
     // 15. ENTITY TO RESPONSE CONVERSION
@@ -800,7 +769,6 @@ private static boolean isSameMenuImage(
         return response;
     }
 
-
     // ==========================================
     // 16. CREATE TABLE
     // ==========================================
@@ -815,8 +783,7 @@ private static boolean isSameMenuImage(
 
         restaurantTable.setTableId(tableId);
 
-        boolean saved =
-                vendorDiningRegistrationDao.saveTable(restaurantTable);
+        boolean saved = vendorDiningRegistrationDao.saveTable(restaurantTable);
 
         if (!saved) {
             throw new DiningOperationException(
@@ -825,7 +792,6 @@ private static boolean isSameMenuImage(
 
         return true;
     }
-
 
     // ==========================================
     // 17. GET ALL TABLES
@@ -839,7 +805,6 @@ private static boolean isSameMenuImage(
         return vendorDiningRegistrationDao.getAllTables(vendorId);
     }
 
-
     // ==========================================
     // 18. GET TABLE BY ID
     // ==========================================
@@ -852,9 +817,8 @@ private static boolean isSameMenuImage(
         validateTableId(tableId);
         validateVendorId(vendorId);
 
-        RestaurantTable restaurantTable =
-                vendorDiningRegistrationDao.getTableById(
-                        tableId, vendorId);
+        RestaurantTable restaurantTable = vendorDiningRegistrationDao.getTableById(
+                tableId, vendorId);
 
         if (restaurantTable == null) {
             throw new RestaurantTableNotFoundException(
@@ -863,7 +827,6 @@ private static boolean isSameMenuImage(
 
         return restaurantTable;
     }
-
 
     // ==========================================
     // 19. UPDATE TABLE
@@ -880,9 +843,8 @@ private static boolean isSameMenuImage(
         validateVendorId(vendorId);
         validateTableRequest(restaurantTable);
 
-        RestaurantTable existingTable =
-                vendorDiningRegistrationDao.getTableById(
-                        tableId, vendorId);
+        RestaurantTable existingTable = vendorDiningRegistrationDao.getTableById(
+                tableId, vendorId);
 
         if (existingTable == null) {
             throw new RestaurantTableNotFoundException(
@@ -901,8 +863,7 @@ private static boolean isSameMenuImage(
         existingTable.setTableStatus(
                 restaurantTable.getTableStatus());
 
-        boolean updated =
-                vendorDiningRegistrationDao.updateTable(existingTable);
+        boolean updated = vendorDiningRegistrationDao.updateTable(existingTable);
 
         if (!updated) {
             throw new DiningOperationException(
@@ -911,7 +872,6 @@ private static boolean isSameMenuImage(
 
         return true;
     }
-
 
     // ==========================================
     // 20. DELETE TABLE
@@ -926,18 +886,16 @@ private static boolean isSameMenuImage(
         validateTableId(tableId);
         validateVendorId(vendorId);
 
-        RestaurantTable existingTable =
-                vendorDiningRegistrationDao.getTableById(
-                        tableId, vendorId);
+        RestaurantTable existingTable = vendorDiningRegistrationDao.getTableById(
+                tableId, vendorId);
 
         if (existingTable == null) {
             throw new RestaurantTableNotFoundException(
                     "Restaurant table not found");
         }
 
-        boolean deleted =
-                vendorDiningRegistrationDao.deleteTable(
-                        tableId, vendorId);
+        boolean deleted = vendorDiningRegistrationDao.deleteTable(
+                tableId, vendorId);
 
         if (!deleted) {
             throw new DiningOperationException(
@@ -947,23 +905,20 @@ private static boolean isSameMenuImage(
         return true;
     }
 
-
     // ==========================================
     // 21. TABLE ID GENERATION
     // ==========================================
 
     private String generateTableId() {
 
-        String latestId =
-                vendorDiningRegistrationDao.getLatestTableId();
+        String latestId = vendorDiningRegistrationDao.getLatestTableId();
 
         if (latestId == null || latestId.trim().isEmpty()) {
             return "CSTB001";
         }
 
-        Matcher matcher =
-                Pattern.compile("^CSTB(\\d+)$")
-                        .matcher(latestId);
+        Matcher matcher = Pattern.compile("^CSTB(\\d+)$")
+                .matcher(latestId);
 
         if (!matcher.matches()) {
             throw new DiningOperationException(
@@ -974,7 +929,6 @@ private static boolean isSameMenuImage(
 
         return String.format("CSTB%03d", number + 1);
     }
-
 
     // ==========================================
     // 22. TABLE REQUEST VALIDATION
@@ -1026,7 +980,6 @@ private static boolean isSameMenuImage(
         }
     }
 
-
     // ==========================================
     // 23. TABLE ID VALIDATION
     // ==========================================
@@ -1040,7 +993,6 @@ private static boolean isSameMenuImage(
                     "Table ID is required");
         }
     }
-
 
     // ==========================================
     // 24. SAVE OPENING HOURS
@@ -1073,18 +1025,16 @@ private static boolean isSameMenuImage(
 
             validateTimeSlot(timeSlot);
 
-            TimeSlot existingSlot =
-                    vendorDiningRegistrationDao.getOpeningHoursByDay(
-                            vendorId,
-                            day);
+            TimeSlot existingSlot = vendorDiningRegistrationDao.getOpeningHoursByDay(
+                    vendorId,
+                    day);
 
             if (existingSlot != null) {
 
                 timeSlot.setSlotId(existingSlot.getSlotId());
 
-                boolean updated =
-                        vendorDiningRegistrationDao.updateOpeningHours(
-                                timeSlot);
+                boolean updated = vendorDiningRegistrationDao.updateOpeningHours(
+                        timeSlot);
 
                 if (!updated) {
                     throw new DiningOperationException(
@@ -1095,9 +1045,8 @@ private static boolean isSameMenuImage(
 
                 timeSlot.setSlotId(generateSlotId());
 
-                boolean saved =
-                        vendorDiningRegistrationDao.saveOpeningHours(
-                                timeSlot);
+                boolean saved = vendorDiningRegistrationDao.saveOpeningHours(
+                        timeSlot);
 
                 if (!saved) {
                     throw new DiningOperationException(
@@ -1108,7 +1057,6 @@ private static boolean isSameMenuImage(
 
         return true;
     }
-
 
     // ==========================================
     // 25. GET ALL OPENING HOURS
@@ -1121,7 +1069,6 @@ private static boolean isSameMenuImage(
 
         return vendorDiningRegistrationDao.getOpeningHours(vendorId);
     }
-
 
     // ==========================================
     // 26. GET OPENING HOURS BY DAY
@@ -1136,10 +1083,9 @@ private static boolean isSameMenuImage(
 
         String day = validateDay(dayOfWeek);
 
-        TimeSlot timeSlot =
-                vendorDiningRegistrationDao.getOpeningHoursByDay(
-                        vendorId,
-                        day);
+        TimeSlot timeSlot = vendorDiningRegistrationDao.getOpeningHoursByDay(
+                vendorId,
+                day);
 
         if (timeSlot == null) {
             throw new OpeningHoursNotFoundException(
@@ -1148,7 +1094,6 @@ private static boolean isSameMenuImage(
 
         return timeSlot;
     }
-
 
     // ==========================================
     // 27. UPDATE OPENING HOURS
@@ -1171,10 +1116,9 @@ private static boolean isSameMenuImage(
 
         validateTimeSlot(timeSlot);
 
-        TimeSlot existingSlot =
-                vendorDiningRegistrationDao.getOpeningHoursByDay(
-                        timeSlot.getVendorId(),
-                        day);
+        TimeSlot existingSlot = vendorDiningRegistrationDao.getOpeningHoursByDay(
+                timeSlot.getVendorId(),
+                day);
 
         if (existingSlot == null) {
             throw new OpeningHoursNotFoundException(
@@ -1183,8 +1127,7 @@ private static boolean isSameMenuImage(
 
         timeSlot.setSlotId(existingSlot.getSlotId());
 
-        boolean updated =
-                vendorDiningRegistrationDao.updateOpeningHours(timeSlot);
+        boolean updated = vendorDiningRegistrationDao.updateOpeningHours(timeSlot);
 
         if (!updated) {
             throw new DiningOperationException(
@@ -1288,9 +1231,18 @@ private static boolean isSameMenuImage(
         if (timeSlot.getSlotDate() != null && !timeSlot.getSlotDate().trim().isEmpty()) {
             try {
                 LocalDate parsedDate = LocalDate.parse(timeSlot.getSlotDate().trim());
+
+                // Validate that the selected date is not in the past
+                if (parsedDate.isBefore(LocalDate.now())) {
+                    throw new InvalidDiningRequestException(
+                            "Cannot create a time slot for a past date. Please select today or a future date.");
+                }
+
                 timeSlot.setSlotDate(parsedDate.toString());
+
             } catch (DateTimeParseException e) {
-                throw new InvalidDiningRequestException("Invalid date format. Use yyyy-MM-dd format");
+                throw new InvalidDiningRequestException(
+                        "Invalid date format. Use yyyy-MM-dd format");
             }
         } else {
             timeSlot.setSlotDate(null);
@@ -1314,15 +1266,13 @@ private static boolean isSameMenuImage(
         }
     }
 
-
     // ==========================================
     // 28. GENERATE SLOT ID
     // ==========================================
 
     private String generateSlotId() {
 
-        String latestSlotId =
-                vendorDiningRegistrationDao.getLatestSlotId();
+        String latestSlotId = vendorDiningRegistrationDao.getLatestSlotId();
 
         if (latestSlotId == null || latestSlotId.trim().isEmpty()) {
             return "CSTS001";
@@ -1341,7 +1291,6 @@ private static boolean isSameMenuImage(
         return String.format("CSTS%03d", nextId);
     }
 
-
     // ==========================================
     // 29. VALIDATE DAY OF WEEK USING ENUM
     // ==========================================
@@ -1355,15 +1304,13 @@ private static boolean isSameMenuImage(
 
         try {
             return DayOfWeek.valueOf(
-                    dayOfWeek.trim().toUpperCase()
-            ).name();
+                    dayOfWeek.trim().toUpperCase()).name();
 
         } catch (IllegalArgumentException e) {
             throw new InvalidDiningRequestException(
                     "Invalid day. Allowed values: " + DAYS);
         }
     }
-
 
     // ==========================================
     // 30. VALIDATE OPENING AND CLOSING TIME
@@ -1414,9 +1361,9 @@ private static boolean isSameMenuImage(
             LocalTime endTime = LocalTime.parse(
                     timeSlot.getSlotEndTime().trim());
 
-            if (!startTime.isBefore(endTime)) {
+            if (startTime.equals(endTime)) {
                 throw new InvalidDiningRequestException(
-                        "Opening time must be before closing time");
+                        "Opening time and closing time cannot be the same");
             }
 
             timeSlot.setSlotStartTime(startTime.toString());
@@ -1429,12 +1376,11 @@ private static boolean isSameMenuImage(
         }
     }
 
-
     // ==========================================
     // 31. SAVE EVENT
     // ==========================================
 
- // SAVE EVENT
+    // SAVE EVENT
     @Override
     @Transactional
     public boolean saveEvent(Event event) {
@@ -1454,58 +1400,53 @@ private static boolean isSameMenuImage(
 
         return vendorDiningRegistrationDao.saveEvent(event);
     }
-    
-    
- // UPLOAD EVENT IMAGES
- // UPDATE EVENT IMAGES
 
-@Override
-@Transactional
-public Event uploadEventImages(
-        String eventId,
-        String vendorId,
-        MultipartFile[] files) {
+    // UPLOAD EVENT IMAGES
+    // UPDATE EVENT IMAGES
 
-    validateVendorId(vendorId);
+    @Override
+    @Transactional
+    public Event uploadEventImages(
+            String eventId,
+            String vendorId,
+            MultipartFile[] files) {
 
-    if (eventId == null || eventId.isBlank()) {
-        throw new InvalidDiningRequestException(
-                "Event ID is required");
+        validateVendorId(vendorId);
+
+        if (eventId == null || eventId.isBlank()) {
+            throw new InvalidDiningRequestException(
+                    "Event ID is required");
+        }
+
+        Event existingEvent = vendorDiningRegistrationDao.getEventById(
+                eventId, vendorId);
+
+        if (existingEvent == null) {
+            throw new EventNotFoundException(
+                    "Event not found with ID: " + eventId);
+        }
+
+        // Upload images to Cloudinary
+        List<String> imageUrls = cloudinaryImageUtil.storeFiles(
+                "cityspace/dining/events/" + eventId,
+                files);
+
+        // Save Cloudinary URLs in database
+        existingEvent.setEventImages(imageUrls);
+        existingEvent.setUpdatedAt(LocalDateTime.now());
+        existingEvent.setUpdatedBy(vendorId);
+
+        boolean updated = vendorDiningRegistrationDao.updateEventImages(
+                existingEvent);
+
+        if (!updated) {
+            throw new DiningOperationException(
+                    "Unable to update event images");
+        }
+
+        existingEvent.setEventImages(cloudinaryImageUtil.toSignedUrls(imageUrls));
+        return existingEvent;
     }
-
-    Event existingEvent =
-            vendorDiningRegistrationDao.getEventById(
-                    eventId, vendorId);
-
-    if (existingEvent == null) {
-        throw new EventNotFoundException(
-                "Event not found with ID: " + eventId);
-    }
-
-    // Upload images to Cloudinary
-    List<String> imageUrls = cloudinaryImageUtil.storeFiles(
-            "cityspace/dining/events/" + eventId,
-            files
-    );
-
-    // Save Cloudinary URLs in database
-    existingEvent.setEventImages(imageUrls);
-    existingEvent.setUpdatedAt(LocalDateTime.now());
-    existingEvent.setUpdatedBy(vendorId);
-
-    boolean updated =
-            vendorDiningRegistrationDao.updateEventImages(
-                    existingEvent);
-
-    if (!updated) {
-        throw new DiningOperationException(
-                "Unable to update event images");
-    }
-
-    existingEvent.setEventImages(cloudinaryImageUtil.toSignedUrls(imageUrls));
-    return existingEvent;
-}
-
 
     // ==========================================
     // 32. GET ALL EVENTS BY VENDOR
@@ -1525,7 +1466,6 @@ public Event uploadEventImages(
         return events;
     }
 
-
     // ==========================================
     // 33. GET EVENT BY ID AND VENDOR
     // ==========================================
@@ -1541,7 +1481,6 @@ public Event uploadEventImages(
         return ev;
     }
 
-
     // ==========================================
     // 34. UPDATE EVENT
     // ==========================================
@@ -1551,7 +1490,6 @@ public Event uploadEventImages(
 
         return vendorDiningRegistrationDao.updateEvent(event);
     }
-
 
     // ==========================================
     // 35. DELETE EVENT
@@ -1564,7 +1502,6 @@ public Event uploadEventImages(
                 eventId, vendorId);
     }
 
-
     // ==========================================
     // 36. GET BOOKINGS BY VENDOR
     // ==========================================
@@ -1574,7 +1511,6 @@ public Event uploadEventImages(
 
         return vendorDiningRegistrationDao.getBookingsByVendor(vendorId);
     }
-
 
     // ==========================================
     // 37. GET BOOKINGS BY VENDOR AND DATE
@@ -1590,7 +1526,6 @@ public Event uploadEventImages(
                 bookingDate);
     }
 
-
     // ==========================================
     // 38. GET BOOKING BY ID AND VENDOR
     // ==========================================
@@ -1604,7 +1539,6 @@ public Event uploadEventImages(
                 bookingId, vendorId);
     }
 
-
     // ==========================================
     // 39. GET TABLE ALLOCATIONS BY BOOKING ID
     // ==========================================
@@ -1614,10 +1548,9 @@ public Event uploadEventImages(
             String bookingId,
             String vendorId) {
 
-        Booking booking =
-                vendorDiningRegistrationDao.getBookingById(
-                        bookingId,
-                        vendorId);
+        Booking booking = vendorDiningRegistrationDao.getBookingById(
+                bookingId,
+                vendorId);
 
         if (booking == null) {
             return Collections.emptyList();
@@ -1626,7 +1559,6 @@ public Event uploadEventImages(
         return vendorDiningRegistrationDao.getTableAllocationsByBookingId(
                 bookingId);
     }
-
 
     // ==========================================
     // 40. GET DINING OVERVIEW
@@ -1643,8 +1575,7 @@ public Event uploadEventImages(
             date = LocalDate.now();
         }
 
-        DiningOverviewResponse response =
-                new DiningOverviewResponse();
+        DiningOverviewResponse response = new DiningOverviewResponse();
 
         response.setVendorId(vendorId);
         response.setOverviewDate(date);
@@ -1674,12 +1605,10 @@ public Event uploadEventImages(
         // BOOKING STATISTICS
         // ==========================================
 
-        BookingStatistics bookingStatistics =
-                new BookingStatistics();
+        BookingStatistics bookingStatistics = new BookingStatistics();
 
-        Map<String, Integer> statusCounts =
-                vendorDiningRegistrationDao.getBookingStatusCounts(
-                        vendorId, date);
+        Map<String, Integer> statusCounts = vendorDiningRegistrationDao.getBookingStatusCounts(
+                vendorId, date);
 
         bookingStatistics.setPending(
                 statusCounts.getOrDefault("PENDING", 0));
@@ -1697,18 +1626,14 @@ public Event uploadEventImages(
         LocalDate startDate = date.with(DayOfWeek.MONDAY);
         LocalDate endDate = date.with(DayOfWeek.SUNDAY);
 
-        Map<LocalDate, Integer> weeklyData =
-                vendorDiningRegistrationDao.getWeeklyBookings(
-                        vendorId,
-                        startDate,
-                        endDate);
+        Map<LocalDate, Integer> weeklyData = vendorDiningRegistrationDao.getWeeklyBookings(
+                vendorId,
+                startDate,
+                endDate);
 
-        ArrayList<WeeklyBooking> weeklyBookings =
-                new ArrayList<>();
+        ArrayList<WeeklyBooking> weeklyBookings = new ArrayList<>();
 
-        for (LocalDate currentDate = startDate;
-                !currentDate.isAfter(endDate);
-                currentDate = currentDate.plusDays(1)) {
+        for (LocalDate currentDate = startDate; !currentDate.isAfter(endDate); currentDate = currentDate.plusDays(1)) {
 
             WeeklyBooking weeklyBooking = new WeeklyBooking();
 
@@ -1733,8 +1658,7 @@ public Event uploadEventImages(
         // RESTAURANT STATISTICS
         // ==========================================
 
-        RestaurantStatistics restaurantStatistics =
-                new RestaurantStatistics();
+        RestaurantStatistics restaurantStatistics = new RestaurantStatistics();
 
         restaurantStatistics.setTotalMenuImages(
                 vendorDiningRegistrationDao.getTotalMenuImages(vendorId));
@@ -1745,8 +1669,7 @@ public Event uploadEventImages(
         // OFFER STATISTICS
         // ==========================================
 
-        OfferStatistics offerStatistics =
-                new OfferStatistics();
+        OfferStatistics offerStatistics = new OfferStatistics();
 
         offerStatistics.setTotalOffers(
                 vendorDiningRegistrationDao.getTotalOffers(vendorId));
@@ -1764,7 +1687,6 @@ public Event uploadEventImages(
         return response;
     }
 
-
     // ==========================================
     // 41. GET DINING SETTINGS
     // ==========================================
@@ -1774,19 +1696,16 @@ public Event uploadEventImages(
 
         validateVendorId(vendorId);
 
-        Vendor vendor =
-                vendorDiningRegistrationDao.getVendorById(vendorId);
+        Vendor vendor = vendorDiningRegistrationDao.getVendorById(vendorId);
 
         if (vendor == null) {
             return null;
         }
 
-        Event event =
-                vendorDiningRegistrationDao.getLatestEventByVendorId(
-                        vendorId);
+        Event event = vendorDiningRegistrationDao.getLatestEventByVendorId(
+                vendorId);
 
-        DiningSettingsResponse response =
-                new DiningSettingsResponse();
+        DiningSettingsResponse response = new DiningSettingsResponse();
 
         response.setVendorId(vendorId);
 
@@ -1794,8 +1713,7 @@ public Event uploadEventImages(
         // CONTACT INFORMATION
         // ==========================================
 
-        ContactInformation contact =
-                new ContactInformation();
+        ContactInformation contact = new ContactInformation();
 
         contact.setEmail(vendor.getVendorEmail());
 
@@ -1808,8 +1726,7 @@ public Event uploadEventImages(
         // BUSINESS LOCATION
         // ==========================================
 
-        BusinessLocation location =
-                new BusinessLocation();
+        BusinessLocation location = new BusinessLocation();
 
         location.setAddress(
                 event != null ? event.getEventLocation() : null);
@@ -1820,8 +1737,7 @@ public Event uploadEventImages(
         // BUSINESS HOURS
         // ==========================================
 
-        List<TimeSlot> businessHours =
-                vendorDiningRegistrationDao.getOpeningHours(vendorId);
+        List<TimeSlot> businessHours = vendorDiningRegistrationDao.getOpeningHours(vendorId);
 
         response.setBusinessHours(businessHours);
 
@@ -1829,8 +1745,7 @@ public Event uploadEventImages(
         // DASHBOARD ACCESS
         // ==========================================
 
-        DashboardAccess dashboardAccess =
-                new DashboardAccess();
+        DashboardAccess dashboardAccess = new DashboardAccess();
 
         dashboardAccess.setAccountStatus(vendor.getStatus());
 
@@ -1841,7 +1756,7 @@ public Event uploadEventImages(
 
         return response;
     }
-    
+
     private String generateDetailsId(String latestId) {
 
         if (latestId == null) {
@@ -1852,22 +1767,17 @@ public Event uploadEventImages(
 
         return String.format("CSRD%03d", number + 1);
     }
-    
+
     private String generateEventId() {
 
-        String latestId =
-                vendorDiningRegistrationDao.getLatestEventId();
+        String latestId = vendorDiningRegistrationDao.getLatestEventId();
 
         int nextNumber = 1;
 
         if (latestId != null) {
-            nextNumber =
-                    Integer.parseInt(latestId.substring(5)) + 1;
+            nextNumber = Integer.parseInt(latestId.substring(5)) + 1;
         }
 
         return String.format("CSEVT%05d", nextNumber);
     }
 }
-
-
-

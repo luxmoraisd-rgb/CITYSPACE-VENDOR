@@ -5,16 +5,25 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
 
 @Data
+@Entity
+@Table(name = "store_offers")
 public class Offer {
 
+    @Id
     private String offerId;
     private String id;
     private String vendorId;
 
+    @Column(name = "offer_name")
     private String offerTitle;
+    @Column(name = "description")
     private String offerDescription;
 
     private String discountType;

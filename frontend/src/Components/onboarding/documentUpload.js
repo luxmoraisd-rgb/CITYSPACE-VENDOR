@@ -2,6 +2,12 @@ export const MAX_DOCUMENT_SIZE = 2 * 1024 * 1024;
 export const DOCUMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png";
 export const DOCUMENT_FORMATS_LABEL = "Accepted formats: PDF, JPG, JPEG, PNG. Maximum size: 2 MB.";
 
+export const normalizeAadhaarNumber = (value) =>
+  String(value || "").replace(/\D/g, "").slice(0, 12);
+
+export const formatAadhaarNumber = (value) =>
+  normalizeAadhaarNumber(value).replace(/(\d{4})(?=\d)/g, "$1 ");
+
 export const validateDocumentFile = (file) => {
   const extension = file.name.split(".").pop()?.toLowerCase();
   const acceptedExtensions = ["pdf", "jpg", "jpeg", "png"];
@@ -84,7 +90,7 @@ export const validateGstNumber = (rawValue) => {
   if (!value) return "Please enter GST number";
   if (value.length !== 15) return "GST number must be exactly 15 characters";
   if (!GST_REGEX.test(value)) {
-    return "Invalid GST number format. Example: 27ABCPE1234F1Z5";
+    return "Invalid GST number format";
   }
   return "";
 };

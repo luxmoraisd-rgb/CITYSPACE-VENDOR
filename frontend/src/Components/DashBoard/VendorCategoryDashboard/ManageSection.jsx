@@ -1,7 +1,8 @@
-﻿import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, X, Upload, Sunrise, Sunset, Check, MapPin } from "lucide-react";
+﻿import { useEffect, useId, useRef, useState } from "react";
+import { Plus, Pencil, Trash2, X, Upload, Sunrise, Sunset, Check, MapPin, LoaderCircle, CalendarDays, Clock3 } from "lucide-react";
 import "./ManageSection.css";
-import LocationPickerModal from "./LocationPickerModal";
+import LocationPickerModal, { DINING_CATEGORY_LOCATIONS } from "./LocationPickerModal";
+import CalendarDatePicker from "./CalendarDatePicker";
 import {
   addPlayCourt, addPlayTimeSlot, API_ORIGIN, deletePlayCourt, deletePlayPhoto, deletePlayTimeSlot,
   getPlayAmenitiesSafety, getPlayCourts, getPlayOperatingHours, getPlayPhotos,
@@ -39,8 +40,20 @@ import {
   getStorePolicies, getStoreProducts, saveStoreHours, updateStore, updateStoreCategory, updateStoreDetails,
   updateStoreOffer, updateStorePolicy, updateStoreProduct, uploadStorePhotos,
 } from "../../../API/storeApi";
+import {
+  acceptEventAgeLimitInput,
+  acceptEventDurationInput,
+  acceptFourDigitISODateInput,
+  formatEventDurationHours,
+  formatEventDateForDisplay,
+  isValidISODate,
+  parseEventDurationMinutes,
+  validateEventForSave,
+} from "./eventFieldValidation";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const PLAY_VENUE_PHOTO_SCOPE = "venue";
+const STORE_GALLERY_PHOTO_SCOPE = "gallery";
 const DEFAULT_DINING_CUISINES = ["South Indian", "North Indian", "Chettinad", "Chinese", "Italian", "Seafood", "Desserts"];
 const DEFAULT_DINING_FOOD_PREFERENCES = ["Veg", "Non-veg", "Veg & Non-veg"];
 const DEFAULT_DINING_FACILITIES = ["Air conditioning", "Parking", "Wi-Fi", "Live music", "Kids area", "Valet", "Home delivery", "Takeaway"];
@@ -124,6 +137,12 @@ const formatDateYYYYMMDD = (value, fallback = "") => {
   }
   return fallback;
 };
+const getTodayLocalDate = () => {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+};
 const formatTimeHHMM = (value, fallback = "") => {
   if (Array.isArray(value) && value.length >= 2) {
     return `${String(value[0]).padStart(2, "0")}:${String(value[1]).padStart(2, "0")}`;
@@ -160,6 +179,12 @@ const dataUrlsToFiles = async (values, prefix) => Promise.all(
       return new File([blob], `${prefix}-${Date.now()}-${index}.${extension}`, { type: blob.type });
     }),
 );
+const normalizeDiningCategoryLocation = (value) => {
+  const normalizedValue = String(value ?? "").trim().toLowerCase();
+  return DINING_CATEGORY_LOCATIONS.find(
+    (location) => location.toLowerCase() === normalizedValue
+  ) || "";
+};
 const syncMultipartCategories = async ({
   previous,
   current,
@@ -174,6 +199,11 @@ const syncMultipartCategories = async ({
   for (const row of current) {
     const name = String(row.name || "").trim();
     if (!name) throw new Error("Category name is required.");
+    const enteredLocation = String(row.location || "").trim();
+    const location = normalizeDiningCategoryLocation(enteredLocation);
+    if (enteredLocation && !location) {
+      throw new Error("Please select a valid location.");
+    }
     const rawImage = Array.isArray(row.image) ? (row.image[0] || "") : (row.image || "");
     const files = typeof rawImage === "string" && rawImage.startsWith("data:")
       ? await dataUrlsToFiles([rawImage], filePrefix)
@@ -202,7 +232,7 @@ const syncMultipartCategories = async ({
     formData.append("vendorId", vendorId);
     formData.append("name", name);
     formData.append("description", row.description || "");
-    formData.append("location", row.location || "");
+    formData.append("location", location);
     formData.append("status", row.status || "ACTIVE");
     if (files[0]) {
       formData.append("image", files[0]);
@@ -231,6 +261,7 @@ const offerStatusLabel = (status) => ({ ACTIVE: "Active", PAUSED: "Paused", EXPI
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const activityIdsKey = (vendorId) => `cityspace_vendor_${vendorId}_activity_ids`;
 const activityMetaKey = (vendorId) => `cityspace_vendor_${vendorId}_activity_meta`;
+const activitySelectionKey = (vendorId) => `cityspace_vendor_${vendorId}_selected_activity`;
 const activityTiersKey = (vendorId) => `cityspace_vendor_${vendorId || "anon"}_activity_tiers`;
 const readActivityTiers = (vendorId) => {
   try {
@@ -365,7 +396,8 @@ const loadAllActivitySlots = async (activities = []) => {
         ...slot,
         activity: act.title || "",
         date: slot.slotDate || "",
-        time: String(slot.startTime || "").slice(0, 5),
+        time: formatTimeHHMM(slot.startTime),
+        endTime: formatTimeHHMM(slot.endTime),
         capacity: slot.capacity ?? "",
       }));
     })
@@ -391,6 +423,56 @@ const blank = (fields) => Object.fromEntries(fields.map((f) => [f.k, f.t === "ho
 const readImages = (files, done) =>
   Promise.all([...files].filter((f) => f.size < 2 * 1024 * 1024).map((f) => new Promise((r) => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(f); }))).then(done);
 const show = (v) => (Array.isArray(v) ? (typeof v[0] === "string" && v[0].startsWith("data:") ? `${v.length} image(s)` : v.join(", ")) : typeof v === "boolean" ? (v ? "Yes" : "No") : v === "" || v == null ? "—" : String(v));
+const formatIndianPrice = (value) => {
+  const raw = String(value ?? "").replace(/,/g, "");
+  if (!raw) return "";
+  const [integer, fraction] = raw.split(".");
+  const prefix = integer.slice(0, -3);
+  let groupedPrefix = "";
+  for (let index = prefix.length; index > 0; index -= 2) {
+    const start = Math.max(0, index - 2);
+    groupedPrefix = `${prefix.slice(start, index)}${groupedPrefix ? `,${groupedPrefix}` : ""}`;
+  }
+  const lastThree = integer.slice(-3);
+  const formattedInteger = `${groupedPrefix}${groupedPrefix && lastThree ? "," : ""}${lastThree}`;
+  return `${formattedInteger}${raw.includes(".") ? `.${fraction ?? ""}` : ""}`;
+};
+const normalizeIndianPriceInput = (value) => value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+const countPriceCharacters = (value) => (value.match(/[\d.]/g) || []).length;
+const getFormattedPriceCursor = (value, characterCount) => {
+  if (characterCount === 0) return 0;
+  let count = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    if (/[\d.]/.test(value[index])) count += 1;
+    if (count === characterCount) return index + 1;
+  }
+  return value.length;
+};
+
+const CategoryImage = ({ src, alt, className = "" }) => {
+  const [loaded, setLoaded] = useState(false);
+
+  const handleLoad = async (event) => {
+    try {
+      await event.currentTarget.decode();
+    } catch {
+      // The browser can still render the image when decode is unavailable.
+    }
+    setLoaded(true);
+  };
+
+  return (
+    <span className={`vm-category-image ${className}${loaded ? " is-loaded" : ""}`}>
+      <img
+        src={src}
+        alt={alt}
+        loading="eager"
+        decoding="sync"
+        onLoad={handleLoad}
+      />
+    </span>
+  );
+};
 
 const toPhotoUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== "string") return "";
@@ -413,6 +495,13 @@ const filterCategoryPhotos = (photos, category) => {
     return list.filter((photo) => !String(photo?.imageName || "").startsWith("play-venue-"));
   }
   return list;
+};
+
+const filterPlayPhotosForScope = (photos, courtId) => {
+  const list = filterCategoryPhotos(photos, "play");
+  return courtId === PLAY_VENUE_PHOTO_SCOPE
+    ? list.filter((photo) => !String(photo?.imageName || "").startsWith("play-court-"))
+    : list.filter((photo) => String(photo?.imageName || "").startsWith(`play-court-${courtId}-`));
 };
 
 const parseSlotTimingPair = (raw = "") => {
@@ -438,6 +527,170 @@ const parseSlotTimingPair = (raw = "") => {
   const endMins = Number.isFinite(toMinutes(matches[1])) ? toMinutes(matches[1]) : startMins + 60;
   return [fmt(startMins), fmt(endMins)];
 };
+
+function PlaySlotTimeControl({ label, value, unavailableValue = "", minimumValue = "", maximumValue = "", onChange }) {
+  const [draft, setDraft] = useState(value);
+  const [open, setOpen] = useState(false);
+  const controlRef = useRef(null);
+  const hourScrollRef = useRef(null);
+  const minuteScrollRef = useRef(null);
+  const hourScrollTimerRef = useRef(null);
+  const minuteScrollTimerRef = useRef(null);
+  const [hour, minute] = String(draft || ":").split(":");
+
+  useEffect(() => setDraft(value), [value]);
+  useEffect(() => {
+    const closeOutside = (event) => {
+      if (controlRef.current && !controlRef.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", closeOutside);
+    return () => document.removeEventListener("mousedown", closeOutside);
+  }, []);
+
+  const applyTime = (nextHour, nextMinute) => {
+    const time = `${String(nextHour).padStart(2, "0")}:${String(nextMinute).padStart(2, "0")}`;
+    const toMinutes = (current) => {
+      const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(current);
+      return match ? (Number(match[1]) * 60) + Number(match[2]) : NaN;
+    };
+    const minutesValue = toMinutes(time);
+    if (time === unavailableValue) return;
+    if (minimumValue && (Number.isNaN(minutesValue) || minutesValue < toMinutes(minimumValue))) return;
+    if (maximumValue && (Number.isNaN(minutesValue) || minutesValue >= toMinutes(maximumValue))) return;
+    setDraft(time);
+    onChange(time);
+  };
+
+  const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+  const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+
+  return (
+    <div className="vm-play-slot-time-control" ref={controlRef}>
+      <div className="vm-play-slot-time-input">
+        <input
+          type="text"
+          inputMode="numeric"
+          value={draft}
+          placeholder="HH:mm"
+          aria-label={label}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
+            if (digits.length >= 2 && Number(digits.slice(0, 2)) > 23) return;
+            if (digits.length === 4 && Number(digits.slice(2)) > 59) return;
+            const next = digits.length > 2
+              ? `${digits.slice(0, 2)}:${digits.slice(2)}`
+              : digits;
+            setDraft(next);
+            const valid = /^([01]\d|2[0-3]):[0-5]\d$/.test(next);
+            const [hoursPart, minutesPart] = next.split(":").map(Number);
+            const nextMinutes = valid ? (hoursPart * 60) + minutesPart : NaN;
+            const minimumMinutes = minimumValue ? (() => { const [h, m] = minimumValue.split(":").map(Number); return (h * 60) + m; })() : NaN;
+            const maximumMinutes = maximumValue ? (() => { const [h, m] = maximumValue.split(":").map(Number); return (h * 60) + m; })() : NaN;
+            const allowed = valid
+              && next !== unavailableValue
+              && (Number.isNaN(minimumMinutes) || nextMinutes >= minimumMinutes)
+              && (Number.isNaN(maximumMinutes) || nextMinutes < maximumMinutes);
+            if (allowed) onChange(next);
+            else if (valid) setDraft(value);
+          }}
+          pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+          maxLength={5}
+          onFocus={() => setOpen(true)}
+        />
+        <button type="button" aria-label={`Open ${label.toLowerCase()} picker`} onClick={() => setOpen((current) => !current)}>
+          <Clock3 size={17} />
+        </button>
+      </div>
+      {open && (
+        <div className="vm-play-slot-time-popover">
+          <div className="vm-play-slot-time-columns">
+            <div
+              ref={hourScrollRef}
+              className="vm-play-slot-time-column"
+              aria-label="Hour"
+              onScroll={(event) => {
+                clearTimeout(hourScrollTimerRef.current);
+                const scrollTop = event.currentTarget.scrollTop;
+                hourScrollTimerRef.current = setTimeout(() => {
+                  const index = Math.min(hours.length - 1, Math.max(0, Math.round(scrollTop / 32)));
+                  applyTime(hours[index], minute || "00");
+                }, 180);
+              }}
+            >
+              {hours.map((item) => (
+                <button type="button" key={item} className={item === hour ? "is-selected" : ""} onClick={() => applyTime(item, minute || "00")}>{item}</button>
+              ))}
+            </div>
+            <div
+              ref={minuteScrollRef}
+              className="vm-play-slot-time-column"
+              aria-label="Minute"
+              onScroll={(event) => {
+                clearTimeout(minuteScrollTimerRef.current);
+                const scrollTop = event.currentTarget.scrollTop;
+                minuteScrollTimerRef.current = setTimeout(() => {
+                  const index = Math.min(minutes.length - 1, Math.max(0, Math.round(scrollTop / 32)));
+                  applyTime(hour || "00", minutes[index]);
+                }, 180);
+              }}
+            >
+              {minutes.map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  className={item === minute ? "is-selected" : ""}
+                  onClick={() => {
+                    applyTime(hour || "00", item);
+                    setOpen(false);
+                  }}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlaySlotTimeRange({ value, onChange }) {
+  const [startTime, endTime] = parseSlotTimingPair(value);
+  const [startDraft, setStartDraft] = useState(startTime);
+  const [endDraft, setEndDraft] = useState(endTime);
+
+  useEffect(() => {
+    setStartDraft(startTime);
+    setEndDraft(endTime);
+  }, [value]);
+
+  return (
+    <div className="vm-play-slot-time-range">
+      <PlaySlotTimeControl
+        label="Start time"
+        value={startDraft}
+        unavailableValue={endDraft}
+        maximumValue={endDraft}
+        onChange={(next) => {
+          setStartDraft(next);
+          onChange(`${next} - ${endDraft}`);
+        }}
+      />
+      <span aria-hidden="true">–</span>
+      <PlaySlotTimeControl
+        label="End time"
+        value={endDraft}
+        unavailableValue={startDraft}
+        minimumValue={startDraft}
+        onChange={(next) => {
+          setEndDraft(next);
+          onChange(`${startDraft} - ${next}`);
+        }}
+      />
+    </div>
+  );
+}
 
 const toEventImageUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== "string") return "";
@@ -475,11 +728,18 @@ const getInitialData = (key, cat, section) => {
   return blank(section.fields);
 };
 
-function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom = false, customValue = "", onCustomTextChange, onCustomAdd, onCustomRemove, dynamicOptions }) {
+function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom = false, customValue = "", onCustomTextChange, onCustomAdd, onCustomRemove, dynamicOptions, emptyOptionsMessage, renderCompleteImage = false, validateLocationSelection = false, isStoreBookingToggle = false }) {
   const [isDragging, setIsDragging] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const fileInputRef = useRef(null);
+  const priceInputRef = useRef(null);
+  const switchId = useId();
   const isWide = f.wide || f.t === "textarea" || f.t === "images" || f.t === "hours" || f.t === "checks";
   const wideClass = isWide ? " vm-wide" : "";
+  const invalidLocation =
+    validateLocationSelection &&
+    String(v ?? "").trim() &&
+    !normalizeDiningCategoryLocation(v);
 
   if (f.t === "checks") {
     const options = [...f.o, ...(allowCustom ? (v || []).filter((item) => !f.o.includes(item)) : [])];
@@ -575,6 +835,25 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
     );
   }
 
+  if (f.t === "toggle" && isStoreBookingToggle)
+    return (
+      <div className="vm-field vm-toggle-field vm-store-booking-toggle">
+        <div className="vm-toggle-control">
+          <label className={`vm-switch-track ${v ? "is-on" : ""}`}>
+            <input
+              id={switchId}
+              type="checkbox"
+              className="vm-switch-input"
+              checked={!!v}
+              onChange={(e) => set(e.target.checked)}
+            />
+            <span className="vm-switch-handle" />
+          </label>
+          <label className="vm-toggle-title" htmlFor={switchId}>{f.l}</label>
+        </div>
+      </div>
+    );
+
   if (f.t === "toggle")
     return (
       <div className={`vm-field vm-toggle-field${wideClass}`}>
@@ -594,7 +873,8 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
     );
 
   if (f.t === "images") {
-    const isSingleImage = ["logo", "image", "banner"].includes(f.k);
+    const isSingleImage = ["logo", "image", "banner"].includes(f.k) || f.singleImage;
+    const previewLabel = f.previewLabel || "Photo";
     const applyImages = (imgs) => {
       if (!Array.isArray(imgs) || imgs.length === 0) return;
       if (isSingleImage) {
@@ -628,13 +908,14 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
           )}
         </div>
         <div className="vm-upload-wrapper">
-          <label
+          <div
             className={`vm-upload-dropzone ${isDragging ? "is-dragging" : ""}`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
           >
             <input
+              ref={fileInputRef}
               type="file"
               accept="image/*"
               multiple={!isSingleImage}
@@ -646,27 +927,41 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
               }}
             />
             <div className="vm-upload-content">
-              <div className="vm-upload-icon-bubble">
+              <button
+                type="button"
+                className="vm-upload-icon-bubble"
+                aria-label={`Upload ${f.l}`}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Upload size={20} />
-              </div>
+              </button>
               <div className="vm-upload-texts">
                 <p className="vm-upload-title">
-                  <strong>Click to browse</strong> or drag & drop photos here
+                  <button
+                    type="button"
+                    className="vm-upload-browse"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Click to browse
+                  </button>{" "}
+                  or drag & drop photos here
                 </p>
-                <span className="vm-upload-meta">PNG, JPG, WEBP • Max 2MB each</span>
+                <span className="vm-upload-meta">{f.uploadHint || "PNG, JPG, WEBP • Max 2MB each"}</span>
               </div>
             </div>
-          </label>
+          </div>
           {showImagePreview && (v || []).length > 0 && (
             <div className="vm-thumbs">
               {(v || []).map((src, i) => (
-                <div key={i} className="vm-thumb-card">
-                  <img src={src} alt={`Upload ${i + 1}`} />
+                <div key={src} className="vm-thumb-card">
+                  {renderCompleteImage
+                    ? <CategoryImage src={src} alt={`Upload ${i + 1}`} className="vm-category-thumb-image" />
+                    : <img src={src} alt={`Upload ${i + 1}`} />}
                   {i === 0 && <span className="vm-thumb-cover-badge">Cover</span>}
                   <button
                     type="button"
                     className="vm-thumb-remove-btn"
-                    aria-label="Remove photo"
+                    aria-label={`Remove ${previewLabel.toLowerCase()}`}
                     onClick={() => onImageRemove ? onImageRemove(src) : set(v.filter((_, j) => j !== i))}
                   >
                     <X size={14} />
@@ -681,7 +976,8 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
   }
 
   if (f.t === "hours") {
-    const list = Array.isArray(v) && v.length ? v : defHours();
+    const rows = Array.isArray(v) && v.length ? v : defHours();
+    const list = [...rows].sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
     return (
       <div className={`vm-field${wideClass}`}>
         <div className="vm-field-header">
@@ -746,19 +1042,22 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
     <div className={`vm-field${wideClass}`}>
       <label>{f.l}</label>
       {f.t === "textarea" ? (
-        <textarea rows={3} value={v ?? ""} placeholder={`Enter ${f.l.toLowerCase()}…`} onChange={(e) => set(e.target.value)} />
+        <textarea rows={3} value={v ?? ""} placeholder={f.placeholder || `Enter ${f.l.toLowerCase()}…`} onChange={(e) => set(e.target.value)} />
       ) : f.t === "select" ? (
         <>
           {!allowCustom && (
             <div className="vm-select-wrapper">
-              <select value={v ?? ""} onChange={(e) => set(e.target.value)}>
-                <option value="">Select {f.l.toLowerCase()}…</option>
+              <select value={v ?? ""} required={f.required} onChange={(e) => set(e.target.value)}>
+                <option value="">{f.placeholder || `Select ${f.l.toLowerCase()}…`}</option>
                 {(dynamicOptions || f.o).map((o) => (
                   <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
                     {typeof o === "string" ? o : o.label}
                   </option>
                 ))}
               </select>
+              {emptyOptionsMessage && Array.isArray(dynamicOptions) && dynamicOptions.length === 0 && (
+                <p className="category-description">{emptyOptionsMessage}</p>
+              )}
             </div>
           )}
           {allowCustom && v && (
@@ -835,6 +1134,7 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
                   value={v ?? ""}
                   maxLength={f.maxLength}
                   placeholder={`Enter ${f.l.toLowerCase()}…`}
+                  aria-invalid={invalidLocation || undefined}
                   onChange={(e) => set(e.target.value)}
                 />
                 <button
@@ -845,6 +1145,11 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
                   <MapPin size={14} /> Select Location
                 </button>
               </div>
+              {invalidLocation && (
+                <p className="vm-location-validation-error" role="alert">
+                  Please select a valid location
+                </p>
+              )}
               <LocationPickerModal
                 open={locationPickerOpen}
                 onClose={() => setLocationPickerOpen(false)}
@@ -852,19 +1157,76 @@ function Field({ f, v, set, showImagePreview = true, onImageRemove, allowCustom 
               />
             </>
           ) : (
-            <input
-              type={f.t}
-              value={v ?? ""}
-              maxLength={f.maxLength}
-              placeholder={`Enter ${f.l.toLowerCase()}…`}
-              onChange={(e) => set(f.t === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value)}
-            />
+            f.format === "YYYY-MM-DD" ? (
+              <CalendarDatePicker
+                format={f.format}
+                value={v ?? ""}
+                onChange={set}
+                min={f.min}
+                max={f.max}
+                required={f.required}
+                placeholder={f.placeholder || "YYYY-MM-DD"}
+                ariaLabel={f.l}
+              />
+            ) : f.t === "date" ? (
+              <CalendarDatePicker
+                value={v ?? ""}
+                onChange={(nextValue) => {
+                  if (f.fourDigitYear) {
+                    set(acceptFourDigitISODateInput(nextValue, String(v ?? "")));
+                  } else {
+                    set(nextValue);
+                  }
+                }}
+                min={f.min}
+                max={f.max}
+                required={f.required}
+                ariaLabel={f.l}
+              />
+            ) : (
+              <input
+                ref={f.commaSeparated ? priceInputRef : undefined}
+                type={f.commaSeparated || f.duration || f.digitsOnly ? "text" : f.t}
+                value={f.commaSeparated ? formatIndianPrice(v) : v ?? ""}
+                required={f.required}
+                placeholder={f.placeholder || `Enter ${f.l.toLowerCase()}…`}
+                maxLength={f.maxLength}
+                min={f.min}
+                max={f.max}
+                inputMode={f.commaSeparated || f.duration ? "decimal" : f.digitsOnly ? "numeric" : undefined}
+                onChange={(e) => {
+                  const nextValue = e.target.value;
+                  if (f.commaSeparated) {
+                    const cursorStart = countPriceCharacters(nextValue.slice(0, e.target.selectionStart ?? nextValue.length));
+                    const cursorEnd = countPriceCharacters(nextValue.slice(0, e.target.selectionEnd ?? nextValue.length));
+                    const normalizedValue = normalizeIndianPriceInput(nextValue);
+                    set(normalizedValue);
+                    requestAnimationFrame(() => {
+                      const input = priceInputRef.current;
+                      if (input) {
+                        input.setSelectionRange(
+                          getFormattedPriceCursor(formatIndianPrice(normalizedValue), cursorStart),
+                          getFormattedPriceCursor(formatIndianPrice(normalizedValue), cursorEnd)
+                        );
+                      }
+                    });
+                  } else if (f.duration) {
+                    set(acceptEventDurationInput(nextValue, String(v ?? "")));
+                  } else if (f.digitsOnly) {
+                    set(acceptEventAgeLimitInput(nextValue, String(v ?? "")));
+                  } else {
+                    set(f.t === "number" ? (nextValue === "" ? "" : Number(nextValue)) : nextValue);
+                  }
+                }}
+              />
+            )
           )}
         </div>
       )}
     </div>
   );
 }
+
 
 const getVendorId = () => sessionStorage.getItem("cityspaceVendorId") || localStorage.getItem("cityspaceVendorId") || sessionStorage.getItem("memberProfileId") || localStorage.getItem("memberProfileId") || "";
 const yesNo = (value) => value === true || /^yes|true|required$/i.test(String(value || ""));
@@ -882,9 +1244,13 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
   const [savedHours, setSavedHours] = useState(null);
   const [diningSlots, setDiningSlots] = useState([]);
   const [diningSlotEdit, setDiningSlotEdit] = useState(null);
+  const startTimeChangeCountRef = useRef(0);
+  const endTimeChangeCountRef = useRef(0);
   const [storeCategoryOptions, setStoreCategoryOptions] = useState([]);
   const [diningCategoryOptions, setDiningCategoryOptions] = useState([]);
   const [eventCategoryOptions, setEventCategoryOptions] = useState([]);
+  const [eventCategoryLoading, setEventCategoryLoading] = useState(false);
+  const [eventCategoryError, setEventCategoryError] = useState("");
   const [savedRestaurantProfile, setSavedRestaurantProfile] = useState(() => {
     if (section.path !== "profile") return null;
     if (cat === "dining" || cat === "store") return load(key, null);
@@ -906,6 +1272,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
   const hasGuidelineValues = (item) =>
     Boolean(item && ["highlights", "faqs"].some((k) => String(item[k] || "").trim()));
   const [savedEventGuidelines, setSavedEventGuidelines] = useState(null);
+  const [savedEventGuidelinesEventId, setSavedEventGuidelinesEventId] = useState("");
   const [editingGuidelines, setEditingGuidelines] = useState(true);
   const hasActivityPolicyValues = (item) =>
     Boolean(
@@ -952,15 +1319,24 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     return !hasPlaySectionData(section.path, cached);
   });
   const [eventOptions, setEventOptions] = useState([]);
+  const [eventOptionsLoading, setEventOptionsLoading] = useState(cat === "events");
   const [selectedEventId, setSelectedEventId] = useState(() => localStorage.getItem("cityspace_selected_event_id") || "");
+  const selectedEventIsAvailable = eventOptions.some(
+    (event) => String(event.eventId || "").trim().toLowerCase() === String(selectedEventId || "").trim().toLowerCase()
+  );
+  const [playCourtOptions, setPlayCourtOptions] = useState([]);
+  const [selectedPlayCourtId, setSelectedPlayCourtId] = useState(PLAY_VENUE_PHOTO_SCOPE);
+  const [storeProductOptions, setStoreProductOptions] = useState([]);
+  const [selectedStoreProductId, setSelectedStoreProductId] = useState(STORE_GALLERY_PHOTO_SCOPE);
   const [activityOptions, setActivityOptions] = useState([]);
-  const [selectedActivityId, setSelectedActivityId] = useState("");
+  const [selectedActivityId, setSelectedActivityId] = useState(() => load(activitySelectionKey(vendorId), ""));
   const eventPhotoVisibleStorageKey = `${key}_saved_photo_previews_${selectedEventId}`;
   const [savedEventPhotoPreviews, setSavedEventPhotoPreviews] = useState([]);
   const showAllEvents = false;
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(cat === "play");
   const [saving, setSaving] = useState(false);
+  const [deletingMenuImage, setDeletingMenuImage] = useState("");
   const persistingRef = useRef(false);
 
   useEffect(() => {
@@ -979,27 +1355,90 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
   }, [cat, vendorId, section.path]);
 
   useEffect(() => {
+    if (
+      cat !== "activities" ||
+      !vendorId ||
+      !selectedActivityId ||
+      !activityOptions.some((activity) => activity.activityId === selectedActivityId)
+    ) return;
+    try {
+      localStorage.setItem(activitySelectionKey(vendorId), JSON.stringify(selectedActivityId));
+    } catch (error) {
+      console.warn("Could not save selected activity:", error);
+    }
+  }, [cat, vendorId, selectedActivityId, activityOptions]);
+
+  useEffect(() => {
     if (cat !== "events" || !vendorId) {
       setEventOptions([]);
+      setEventOptionsLoading(false);
       return undefined;
     }
     let active = true;
+    setEventOptionsLoading(true);
     getEvents(vendorId).then((events) => {
       if (!active) return;
       const list = Array.isArray(events) ? events : [];
       setEventOptions(list);
       const allEventsAllowed = isList && selectedEventId === ALL_EVENTS;
       const selectedEventExists = list.some((event) => String(event.eventId || "").trim().toLowerCase() === String(selectedEventId || "").trim().toLowerCase());
-      if (list.length && !allEventsAllowed && !selectedEventExists) {
-        const initialId = list[0].eventId;
+      if (!allEventsAllowed && !selectedEventExists) {
+        const initialId = section.path === "guidelines" ? "" : (list[0]?.eventId || "");
         setSelectedEventId(initialId);
-        localStorage.setItem("cityspace_selected_event_id", initialId);
+        if (initialId) localStorage.setItem("cityspace_selected_event_id", initialId);
+        else localStorage.removeItem("cityspace_selected_event_id");
       }
     }).catch((error) => {
-      if (active && error.response?.status !== 404) setApiError(error.response?.data?.message || error.message || "Unable to load your events.");
+      if (!active) return;
+      setEventOptions([]);
+      if (section.path === "guidelines" || error.response?.status !== 404) {
+        setApiError(error.response?.data?.message || error.message || "Unable to load your events.");
+      }
+      if (section.path === "guidelines") {
+        setSelectedEventId("");
+        localStorage.removeItem("cityspace_selected_event_id");
+      }
+    }).finally(() => {
+      if (active) setEventOptionsLoading(false);
     });
     return () => { active = false; };
-  }, [cat, section.kind, vendorId, selectedEventId]);
+  }, [cat, isList, section.path, vendorId, selectedEventId]);
+
+  useEffect(() => {
+    if (cat !== "play" || section.path !== "photos" || !vendorId) {
+      return undefined;
+    }
+    let active = true;
+    getPlayCourts(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error))).then((response) => {
+      if (!active) return;
+      const courts = Array.isArray(response) ? response : [];
+      setPlayCourtOptions(courts);
+      setSelectedPlayCourtId((current) => current === PLAY_VENUE_PHOTO_SCOPE || courts.some((court) => String(court.courtId) === current)
+        ? current
+        : PLAY_VENUE_PHOTO_SCOPE);
+    }).catch((error) => {
+      if (active) setApiError(error.response?.data?.message || error.message || "Unable to load Play courts.");
+    });
+    return () => { active = false; };
+  }, [cat, section.path, vendorId]);
+
+  useEffect(() => {
+    if (cat !== "store" || section.path !== "photos" || !vendorId) {
+      return undefined;
+    }
+    let active = true;
+    getStoreProducts(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error))).then((response) => {
+      if (!active) return;
+      const products = Array.isArray(response) ? response : [];
+      setStoreProductOptions(products);
+      setSelectedStoreProductId((current) => products.some((product) => String(product.productId) === current)
+        ? current
+        : STORE_GALLERY_PHOTO_SCOPE);
+    }).catch((error) => {
+      if (active) setApiError(error.response?.data?.message || error.message || "Unable to load Store products.");
+    });
+    return () => { active = false; };
+  }, [cat, section.path, vendorId]);
 
   useEffect(() => {
     if (cat !== "play" && cat !== "dining" && cat !== "events" && cat !== "activities" && cat !== "store") { setLoading(false); return; }
@@ -1008,7 +1447,20 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       setApiError("Vendor ID is missing. Please sign in again to load business settings.");
       return;
     }
-    if (cat === "events" && (section.path === "guidelines" || section.path === "photos") && !selectedEventId) {
+    if (cat === "events" && section.path === "guidelines" && (
+      eventOptionsLoading ||
+      !selectedEventId ||
+      selectedEventId === ALL_EVENTS ||
+      !selectedEventIsAvailable
+    )) {
+      setLoading(false);
+      setData(blank(section.fields));
+      setSavedEventGuidelines(null);
+      setSavedEventGuidelinesEventId("");
+      setEditingGuidelines(true);
+      return;
+    }
+    if (cat === "events" && section.path === "photos" && !selectedEventId) {
       setLoading(false);
       return;
     }
@@ -1020,6 +1472,11 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     let active = true;
     setApiError("");
     setData(getInitialData(key, cat, section));
+    if (cat === "events" && section.path === "guidelines") {
+      setSavedEventGuidelines(null);
+      setSavedEventGuidelinesEventId("");
+      setEditingGuidelines(true);
+    }
     if (section.path === "profile" && (cat === "dining" || cat === "store" || cat === "play")) {
       const cachedProfile = load(key, null);
       const hasCached = cat === "play"
@@ -1084,7 +1541,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           }
           const dayNames = { MONDAY: "Mon", TUESDAY: "Tue", WEDNESDAY: "Wed", THURSDAY: "Thu", FRIDAY: "Fri", SATURDAY: "Sat", SUNDAY: "Sun" };
           const current = new Map((rows || []).map((row) => [String(row.dayOfWeek || "").toUpperCase(), row]));
-          const order = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+          const order = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
           return { hours: order.map((day) => {
             const row = current.get(day);
             if (!row) {
@@ -1195,12 +1652,12 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         return slots.map((slot) => ({
           ...slot,
           date: formatDateYYYYMMDD(slot.slotDate),
-          slotTiming: `${formatTimeHHMM(slot.startTime, "06:00")} - ${formatTimeHHMM(slot.endTime, "07:00")}`,
+          slotTiming: [formatTimeHHMM(slot.startTime), formatTimeHHMM(slot.endTime)].filter(Boolean).join(" - "),
         }));
       },
       photos: async () => {
         try {
-          const photos = filterCategoryPhotos(await getPlayPhotos(vendorId), cat);
+          const photos = filterPlayPhotosForScope(await getPlayPhotos(vendorId), selectedPlayCourtId);
           return {
             photos: photos.map((photo) => toPhotoUrl(photo.imagePath)),
             photoIdsByUrl: Object.fromEntries(photos.map((photo) => [toPhotoUrl(photo.imagePath), photo.photoId])),
@@ -1243,19 +1700,14 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     if (cat === "events") {
       Object.assign(loaders, {
         events: async () => {
-          const [evRows, catRows] = await Promise.all([
-            getEvents(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error))),
-            getEventCategories(vendorId).catch(() => []),
-          ]);
-          const catNames = [...new Set((Array.isArray(catRows) ? catRows : []).map((c) => String(c.name || "").trim()).filter(Boolean))];
-          setEventCategoryOptions(catNames);
+          const evRows = await getEvents(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error)));
           return (evRows || []).map((event) => ({
             ...event,
             category: event.categoryName || "",
             description: event.eventDescription || "",
-            date: event.eventDate || "",
+            date: formatDateYYYYMMDD(event.eventDate),
             startTime: event.eventTime || "",
-            duration: event.durationMinutes ?? "",
+            duration: formatEventDurationHours(event.durationMinutes),
             venue: event.venueName || "",
             location: event.eventLocation || "",
             price: event.eventPrice ?? "",
@@ -1326,7 +1778,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     }
     if (cat === "store") {
       const storeDayNames = { MONDAY: "Mon", TUESDAY: "Tue", WEDNESDAY: "Wed", THURSDAY: "Thu", FRIDAY: "Fri", SATURDAY: "Sat", SUNDAY: "Sun" };
-      const dayOrder = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const dayOrder = DAYS;
       Object.assign(loaders, {
         profile: async () => {
           const [store, catRows] = await Promise.all([
@@ -1422,6 +1874,12 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           }));
         },
         photos: async () => {
+          if (selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE) {
+            const products = await getStoreProducts(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error)));
+            const product = (Array.isArray(products) ? products : []).find((item) => String(item.productId) === selectedStoreProductId);
+            if (!product) throw new Error("The selected product could not be found.");
+            return { photos: product.productImage ? [product.productImage] : [], photoIdsByUrl: {} };
+          }
           const rows = await getStorePhotos(vendorId).catch((error) => (error.response?.status === 404 ? [] : Promise.reject(error)));
           const list = (Array.isArray(rows) ? rows : []).filter(
             (p) => String(p.photoType || "GALLERY").toUpperCase() !== "CATALOGUE"
@@ -1489,9 +1947,11 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       if (cat === "events" && section.path === "guidelines") {
         if (hasGuidelineValues(remote)) {
           setSavedEventGuidelines(remote);
+          setSavedEventGuidelinesEventId(selectedEventId);
           setEditingGuidelines(false);
         } else {
           setSavedEventGuidelines(null);
+          setSavedEventGuidelinesEventId("");
           setEditingGuidelines(true);
         }
       }
@@ -1511,10 +1971,19 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         ? (Array.isArray(remote) ? remote : [])
         : { ...blank(section.fields), ...remote });
     }).catch((error) => {
-      if (active) setApiError(error.response?.data?.message || error.message || `Unable to load ${cat} settings.`);
+      if (active) {
+        const responseData = error.response?.data;
+        const message = responseData?.message || responseData?.error || (typeof responseData === "string" ? responseData : "") || error.message || `Unable to load ${cat} settings.`;
+        const status = error.response?.status;
+        setApiError(
+          cat === "events" && section.path === "events"
+            ? `Unable to load My events${status ? ` (HTTP ${status})` : ""}: ${message}`
+            : message
+        );
+      }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [cat, section, vendorId, selectedEventId, selectedActivityId, activityOptions]);
+  }, [cat, section, vendorId, selectedEventId, selectedEventIsAvailable, eventOptionsLoading, selectedActivityId, selectedPlayCourtId, selectedStoreProductId, activityOptions]);
 
   useEffect(() => {
     if (cat === "dining" && section.path === "tables" && vendorId) {
@@ -1533,16 +2002,88 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     }
   }, [cat, section.path, vendorId]);
 
+  useEffect(() => {
+    if (cat !== "events" || section.path !== "events" || !vendorId) {
+      setEventCategoryOptions([]);
+      setEventCategoryLoading(false);
+      setEventCategoryError("");
+      return undefined;
+    }
+
+    let active = true;
+    setEventCategoryLoading(true);
+    setEventCategoryError("");
+    getEventCategories(vendorId)
+      .then((rows) => {
+        if (!active) return;
+        if (!Array.isArray(rows)) {
+          throw new Error("The event categories API returned an unexpected response.");
+        }
+        setEventCategoryOptions([...new Set(
+          rows
+            .map((category) => String(category.name || "").trim())
+            .filter(Boolean)
+        )]);
+      })
+      .catch((error) => {
+        if (active) {
+          const responseData = error.response?.data;
+          const message = responseData?.message || responseData?.error || (typeof responseData === "string" ? responseData : "") || error.message || "Request failed.";
+          const status = error.response?.status;
+          setEventCategoryOptions([]);
+          setEventCategoryError(`Unable to load event categories${status ? ` (HTTP ${status})` : ""}: ${message}`);
+        }
+      })
+      .finally(() => {
+        if (active) setEventCategoryLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cat, section.path, vendorId]);
+
+  useEffect(() => {
+    if (cat !== "store" || !["profile", "categories", "products"].includes(section.path) || !vendorId) {
+      return undefined;
+    }
+
+    let active = true;
+    getStoreCategories(vendorId)
+      .then((rows) => {
+        if (!active) return;
+        setStoreCategoryOptions([...new Set(
+          (Array.isArray(rows) ? rows : [])
+            .map((category) => String(category.categoryName || "").trim())
+            .filter(Boolean)
+        )]);
+      })
+      .catch((error) => {
+        if (active && error.response?.status !== 404) {
+          setApiError(error.response?.data?.message || error.message || "Unable to load store categories.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cat, section.path, vendorId]);
+
   const persistDiningSlots = async (nextSlots) => {
     if (persistingRef.current) return false;
     persistingRef.current = true;
     setSaving(true);
     setApiError("");
     try {
+      if (!vendorId) throw new Error("Vendor ID is missing. Please sign in again.");
       const previous = diningSlots;
+      const createdSlots = [];
       for (const slot of nextSlots) {
-        if (!slot.slotDate) {
-          throw new Error("Date is required.");
+        if (!isValidISODate(String(slot.slotDate || ""))) {
+          throw new Error("Enter a valid date in YYYY-MM-DD format.");
+        }
+        if (slot.slotDate < getTodayLocalDate()) {
+          throw new Error("Time slot date cannot be in the past.");
         }
         if (!slot.startTime || !slot.endTime) {
           throw new Error("Start time and end time are required.");
@@ -1569,7 +2110,10 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           status: slot.status || "ACTIVE",
         };
         if (slot.slotId) await updateDiningSlot(vendorId, slot.slotId, payload);
-        else await createDiningSlot(vendorId, payload);
+        else {
+          const created = await createDiningSlot(vendorId, payload);
+          createdSlots.push({ ...slot, slotId: created?.slotId });
+        }
       }
       for (const slot of previous) {
         if (slot.slotId && !nextSlots.some((item) => item.slotId === slot.slotId)) {
@@ -1577,13 +2121,45 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         }
       }
       const refreshed = await getDiningSlots(vendorId);
-      setDiningSlots((refreshed || []).map((slot) => ({
+      const refreshedSlots = (refreshed || []).map((slot) => ({
         slotId: slot.slotId,
         slotDate: slot.slotDate || "",
         startTime: String(slot.slotStartTime || "").slice(0, 5),
         endTime: String(slot.slotEndTime || "").slice(0, 5),
         status: slot.status || "ACTIVE",
-      })));
+      }));
+
+      // Some API responses omit slots whose dates have already passed.
+      // Keep every slot that was just saved so editing a past-date slot
+      // does not make it disappear from the table after a successful update.
+      const refreshedIds = new Set(
+        refreshedSlots.filter((slot) => slot.slotId != null).map((slot) => String(slot.slotId))
+      );
+      const savedSlots = nextSlots.map((slot) => {
+        if (slot.slotId != null) return slot;
+        const created = createdSlots.find((createdSlot) =>
+          createdSlot.slotDate === slot.slotDate &&
+          createdSlot.startTime === slot.startTime &&
+          createdSlot.endTime === slot.endTime
+        );
+        return created?.slotId != null ? { ...slot, slotId: created.slotId } : slot;
+      });
+      const savedButNotReturned = savedSlots.filter((slot) => {
+        if (slot.slotId != null) return !refreshedIds.has(String(slot.slotId));
+        return !refreshedSlots.some((savedSlot) =>
+          savedSlot.slotDate === slot.slotDate &&
+          savedSlot.startTime === slot.startTime &&
+          savedSlot.endTime === slot.endTime
+        );
+      });
+
+      const visibleSlots = [...refreshedSlots, ...savedButNotReturned]
+        .sort((a, b) =>
+          String(a.slotDate || "").localeCompare(String(b.slotDate || "")) ||
+          String(a.startTime || "").localeCompare(String(b.startTime || ""))
+        );
+
+      setDiningSlots(visibleSlots);
       return true;
     } catch (error) {
       setApiError(error?.response?.data?.message || error?.response?.data || error?.message || "Unable to save time slot.");
@@ -1644,13 +2220,14 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
                 const metaMap = load(activityMetaKey(vendorId), {});
                 metaMap[created.activityId] = metaEntry;
                 try { localStorage.setItem(activityMetaKey(vendorId), JSON.stringify(metaMap)); } catch { /* ignore */ }
-                if (row.date && row.startTime) {
+                const listingSeats = row.seats === "" || row.seats == null ? NaN : Number(row.seats);
+                if (row.date && row.startTime && Number.isFinite(listingSeats) && listingSeats >= 1) {
                   await createActivitySlot({
                     activityId: created.activityId,
                     slotDate: row.date,
                     startTime: row.startTime,
                     endTime: computeActivitySlotEndTime(row.startTime, row.duration) || row.startTime,
-                    capacity: 20,
+                    capacity: listingSeats,
                     status: "ACTIVE",
                   }).catch(() => null);
                 }
@@ -1686,15 +2263,17 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
             if (!Number.isFinite(Number(slot.capacity)) || Number(slot.capacity) < 1) {
               throw new Error("Capacity must be at least 1 for schedule slots.");
             }
-            const startHHMM = String(slot.time).slice(0, 5);
-            const endHHMM = slot.endTime ? String(slot.endTime).slice(0, 5) : "";
-            const resolvedEnd = (endHHMM && endHHMM > startHHMM)
-              ? slot.endTime
-              : (computeActivitySlotEndTime(startHHMM, matchedAct?.duration) || slot.time);
+            const startHHMM = formatTimeHHMM(slot.time);
+            const endHHMM = formatTimeHHMM(slot.endTime);
+            if (endHHMM && endHHMM <= startHHMM) {
+              throw new Error("End time must be after start time.");
+            }
+            const resolvedEnd = endHHMM
+              || (computeActivitySlotEndTime(startHHMM, matchedAct?.duration) || startHHMM);
             const slotPayload = {
               activityId: targetActivityId,
               slotDate: slot.date,
-              startTime: slot.time,
+              startTime: startHHMM,
               endTime: resolvedEnd,
               capacity: Number(slot.capacity),
               status: slot.status || "ACTIVE",
@@ -1826,6 +2405,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       } else if (cat === "events") {
         if (!vendorId) throw new Error("Vendor ID is missing. Please sign in again.");
         if (section.path !== "events" && section.path !== "categories" && section.path !== "artists" && (!selectedEventId || selectedEventId === ALL_EVENTS)) throw new Error("Select a specific event before managing its details.");
+        if (section.path === "guidelines" && !selectedEventIsAvailable) throw new Error("Select an event belonging to your vendor before saving guidelines.");
         if (section.path === "categories") {
           next = await syncMultipartCategories({
             previous: Array.isArray(data) ? data : [],
@@ -1845,6 +2425,8 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           const previous = Array.isArray(data) ? data : [];
           const current = Array.isArray(next) ? next : [];
           for (const row of current) {
+            const validationMessage = validateEventForSave(row);
+            if (validationMessage) throw new Error(validationMessage);
             const files = await dataUrlsToFiles(row.banner, "event-banner");
             const dto = {
               eventName: row.eventName,
@@ -1852,7 +2434,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
               eventDescription: row.description,
               eventDate: row.date || null,
               eventTime: row.startTime || null,
-              durationMinutes: row.duration === "" ? null : Number(row.duration),
+              durationMinutes: parseEventDurationMinutes(row.duration),
               ageLimit: row.ageLimit === "" ? null : Number(row.ageLimit),
               organizer: row.organizer,
               venueName: row.venue,
@@ -1866,7 +2448,19 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
             else await createEvent(vendorId, dto, files);
           }
           for (const row of previous) if (row.eventId && !current.some((item) => item.eventId === row.eventId)) await deleteEvent(vendorId, row.eventId);
-          const refreshed = (await getEvents(vendorId)).map((event) => ({ ...event, category: event.categoryName || "", description: event.eventDescription || "", date: event.eventDate || "", startTime: event.eventTime || "", duration: event.durationMinutes ?? "", venue: event.venueName || "", location: event.eventLocation || "", price: event.eventPrice ?? "", status: eventStatusLabel(event.eventStatus), banner: (event.eventImages || []).map(toEventImageUrl) }));
+          const refreshed = (await getEvents(vendorId)).map((event) => ({
+            ...event,
+            category: event.categoryName || "",
+            description: event.eventDescription || "",
+            date: formatDateYYYYMMDD(event.eventDate),
+            startTime: event.eventTime || "",
+            duration: formatEventDurationHours(event.durationMinutes),
+            venue: event.venueName || "",
+            location: event.eventLocation || "",
+            price: event.eventPrice ?? "",
+            status: eventStatusLabel(event.eventStatus),
+            banner: (event.eventImages || []).map(toEventImageUrl),
+          }));
           next = refreshed;
           setEventOptions(await getEvents(vendorId));
           if (!refreshed.some((event) => event.eventId === selectedEventId)) {
@@ -1942,7 +2536,11 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           next = (await getEventOffers(vendorId, selectedEventId)).map((item) => ({ ...item, title: item.offerTitle || "", status: offerStatusLabel(item.status) }));
         } else if (section.path === "photos") {
           const files = await dataUrlsToFiles(next.photos, "event-photo");
-          if (files.length) await createEventPhotos(vendorId, selectedEventId, files);
+          if (!files.length) {
+            setSaved(false);
+            throw new Error("Choose at least one new photo to upload.");
+          }
+          await createEventPhotos(vendorId, selectedEventId, files);
           const response = await getEventPhotos(vendorId, selectedEventId);
           const rows = Array.isArray(response) ? response : [];
           if (rows.length < (next.photos || []).length) {
@@ -1992,6 +2590,13 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
             if (!startTime || !endTime) {
               throw new Error("Enter slot timing like 06:00 AM - 07:00 AM.");
             }
+            const toMinutes = (time) => {
+              const [hours, minutes] = time.split(":").map(Number);
+              return (hours * 60) + minutes;
+            };
+            if (toMinutes(endTime) <= toMinutes(startTime)) {
+              throw new Error("End time must be after start time.");
+            }
             const slotDate = formatDateYYYYMMDD(slot.date || slot.slotDate) || todayIso;
             const payload = {
               vendorId,
@@ -2010,7 +2615,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           next = refreshed.map((slot) => ({
             ...slot,
             date: formatDateYYYYMMDD(slot.slotDate),
-            slotTiming: `${formatTimeHHMM(slot.startTime, "06:00")} - ${formatTimeHHMM(slot.endTime, "07:00")}`,
+            slotTiming: [formatTimeHHMM(slot.startTime), formatTimeHHMM(slot.endTime)].filter(Boolean).join(" - "),
           }));
           setData(next);
         } else if (section.path === "photos") {
@@ -2019,10 +2624,13 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           const files = await Promise.all(newImages.map(async (dataUrl, index) => {
             const blob = await (await fetch(dataUrl)).blob();
             const extension = blob.type.split("/")[1] || "png";
-            return new File([blob], `play-venue-${Date.now()}-${index}.${extension}`, { type: blob.type });
+            const prefix = selectedPlayCourtId === PLAY_VENUE_PHOTO_SCOPE
+              ? "play-venue"
+              : `play-court-${selectedPlayCourtId}`;
+            return new File([blob], `${prefix}-${Date.now()}-${index}.${extension}`, { type: blob.type });
           }));
           await uploadPlayPhotos(vendorId, files);
-          const photos = filterCategoryPhotos(await getPlayPhotos(vendorId), cat);
+          const photos = filterPlayPhotosForScope(await getPlayPhotos(vendorId), selectedPlayCourtId);
           next = { photos: photos.map((photo) => toPhotoUrl(photo.imagePath)), photoIdsByUrl: Object.fromEntries(photos.map((photo) => [toPhotoUrl(photo.imagePath), photo.photoId])) };
           setData(next);
         } else if (section.path === "amenities") {
@@ -2263,14 +2871,14 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
             const extension = blob.type.split("/")[1] || "png";
             return new File([blob], `dining-menu-${Date.now()}-${index}.${extension}`, { type: blob.type });
           }));
+          let response;
           try {
-            await uploadDiningMenuImages(vendorId, files);
+            response = await uploadDiningMenuImages(vendorId, files);
           } catch (error) {
             if (error.response?.status !== 404) throw error;
             await ensureDiningRestaurantDetails(vendorId);
-            await uploadDiningMenuImages(vendorId, files);
+            response = await uploadDiningMenuImages(vendorId, files);
           }
-          const response = await getDiningMenuImages(vendorId);
           next = { menuImages: (response?.menuImages || []).map(toEventImageUrl) };
           setData(next);
         } else if (section.path === "photos") {
@@ -2289,11 +2897,15 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       } else if (cat === "store") {
         if (!vendorId) throw new Error("Vendor ID is missing. Please sign in again.");
         if (section.path === "profile") {
+          const missingField = section.fields.find(
+            (field) => field.required && !String(next[field.k] ?? "").trim()
+          );
+          if (missingField) throw new Error(`${missingField.l} is required.`);
           const existing = data._storeRecord || {};
           const storeLogo = Array.isArray(next.logo) ? (next.logo[next.logo.length - 1] || "") : (next.logo || "");
           const parts = String(next.location || "").split(",").map((s) => s.trim()).filter(Boolean);
           const payload = {
-            storeName: next.storeName || existing.storeName || "Store",
+            storeName: String(next.storeName || existing.storeName || "").trim(),
             businessType: next.shortDescription || existing.businessType || "",
             storeDescription: next.about || existing.storeDescription || "",
             storeCategory: next.category || existing.storeCategory || "",
@@ -2521,21 +3133,34 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           }));
         } else if (section.path === "photos" || section.path === "catalogue") {
           const isCatalogue = section.path === "catalogue";
-          const targetType = isCatalogue ? "CATALOGUE" : "GALLERY";
-          const existingCount = Object.keys(data.photoIdsByUrl || {}).length;
-          const files = await dataUrlsToFiles(next.photos, isCatalogue ? "store-catalogue" : "store-photo");
-          if (!files.length) throw new Error("Choose at least one new photo to upload.");
-          await uploadStorePhotos(vendorId, targetType, files, existingCount + 1, "ACTIVE");
-          const rows = await getStorePhotos(vendorId);
-          const list = (Array.isArray(rows) ? rows : []).filter((p) =>
-            isCatalogue
-              ? String(p.photoType || "").toUpperCase() === "CATALOGUE"
-              : String(p.photoType || "GALLERY").toUpperCase() !== "CATALOGUE"
-          );
-          next = {
-            photos: list.map((p) => p.photoUrl),
-            photoIdsByUrl: Object.fromEntries(list.map((p) => [p.photoUrl, p.photoId])),
-          };
+          if (!isCatalogue && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE) {
+            const newImages = (next.photos || []).filter((image) => typeof image === "string" && image.startsWith("data:"));
+            if (newImages.length !== 1) throw new Error("Choose one photo for the selected product.");
+            const product = storeProductOptions.find((item) => String(item.productId) === selectedStoreProductId);
+            if (!product) throw new Error("The selected product could not be found.");
+            await updateStoreProduct(product.productId, { ...product, productImage: newImages[0] });
+            const rows = await getStoreProducts(vendorId);
+            const refreshedProducts = Array.isArray(rows) ? rows : [];
+            setStoreProductOptions(refreshedProducts);
+            const refreshedProduct = refreshedProducts.find((item) => String(item.productId) === selectedStoreProductId);
+            next = { photos: refreshedProduct?.productImage ? [refreshedProduct.productImage] : [], photoIdsByUrl: {} };
+          } else {
+            const targetType = isCatalogue ? "CATALOGUE" : "GALLERY";
+            const existingCount = Object.keys(data.photoIdsByUrl || {}).length;
+            const files = await dataUrlsToFiles(next.photos, isCatalogue ? "store-catalogue" : "store-photo");
+            if (!files.length) throw new Error("Choose at least one new photo to upload.");
+            await uploadStorePhotos(vendorId, targetType, files, existingCount + 1, "ACTIVE");
+            const rows = await getStorePhotos(vendorId);
+            const list = (Array.isArray(rows) ? rows : []).filter((p) =>
+              isCatalogue
+                ? String(p.photoType || "").toUpperCase() === "CATALOGUE"
+                : String(p.photoType || "GALLERY").toUpperCase() !== "CATALOGUE"
+            );
+            next = {
+              photos: list.map((p) => p.photoUrl),
+              photoIdsByUrl: Object.fromEntries(list.map((p) => [p.photoUrl, p.photoId])),
+            };
+          }
         }
         setData(next);
       }
@@ -2559,6 +3184,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       }
       if (cat === "events" && section.path === "guidelines") {
         setSavedEventGuidelines(next);
+        setSavedEventGuidelinesEventId(selectedEventId);
         setEditingGuidelines(false);
       }
       if (cat === "activities" && section.path === "inclusions") {
@@ -2586,26 +3212,44 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
   };
   const fields = section.fields;
   const form = (draft, setDraft) => fields.map((f) => {
+    const isStoreProductPhoto = cat === "store" && section.path === "photos" && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE && f.k === "photos";
+    const fieldConfig = isStoreProductPhoto
+      ? { ...f, l: "Product photo", uploadTitle: "Upload product photo", uploadHint: "Choose one image for this product. PNG, JPG or WEBP, up to 2 MB.", previewLabel: "Product photo", singleImage: true }
+      : f;
     let value = draft[f.k];
     if (section.path === "menu" && f.k === "menuImages") {
       value = (draft[f.k] || []).filter((src) => typeof src === "string" && src.startsWith("data:"));
     }
-    if (section.path === "photos" && f.k === "photos") {
+    if ((section.path === "photos" || (cat === "store" && section.path === "catalogue")) && f.k === "photos") {
       const pendingPhotos = (draft[f.k] || []).filter((src) => typeof src === "string" && src.startsWith("data:"));
       value = cat === "events" ? [...pendingPhotos, ...savedEventPhotoPreviews] : pendingPhotos;
     }
     const allowCustom = cat === "dining" && section.path === "cuisine" && ["cuisines", "foodPreference", "facilities"].includes(f.k);
     const pendingKey = `_pending_${f.k}`;
+    if (cat === "play" && section.path === "slots" && f.k === "slotTiming") {
+      return (
+        <div className="vm-field vm-wide" key={f.k}>
+          <label>{f.l}</label>
+          <PlaySlotTimeRange
+            value={value}
+            onChange={(timing) => setDraft({ ...draft, slotTiming: timing })}
+          />
+        </div>
+      );
+    }
     return <Field
       key={f.k}
-      f={f}
+      f={fieldConfig}
       v={value}
+      isStoreBookingToggle={cat === "store" && section.path === "offers" && f.k === "bookingRequired"}
+      validateLocationSelection={cat === "dining" && section.path === "categories" && f.k === "location"}
+      renderCompleteImage={cat === "store" && section.path === "categories" && f.k === "image"}
       set={(val) => setDraft({ ...draft, [f.k]: val })}
       dynamicOptions={
         cat === "store" && section.path === "products" && f.k === "subcategory"
           ? storeCategoryOptions
           : cat === "store" && section.path === "profile" && f.k === "category"
-          ? (storeCategoryOptions.length > 0 ? storeCategoryOptions : undefined)
+          ? [...new Set([...(f.o || []), ...storeCategoryOptions])]
           : cat === "dining" && section.path === "profile" && f.k === "category"
           ? diningCategoryOptions
           : cat === "events" && section.path === "events" && f.k === "category"
@@ -2614,6 +3258,15 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           ? [...new Set((eventOptions || []).map((ev) => String(ev.eventName || "").trim()).filter(Boolean))]
           : cat === "activities" && (((section.path === "slots" || section.path === "tiers") && f.k === "activity") || (section.path === "offers" && f.k === "title"))
           ? [...new Set((activityOptions || []).map((act) => String(act.title || "").trim()).filter(Boolean))]
+          : undefined
+      }
+      emptyOptionsMessage={
+        cat === "events" && section.path === "events" && f.k === "category"
+          ? eventCategoryLoading
+            ? "Loading event categories…"
+            : !eventCategoryError
+            ? "No event categories found. Add one under Categories."
+            : undefined
           : undefined
       }
       onImageRemove={(((cat === "events" || cat === "activities") && section.path === "photos") || (cat === "store" && (section.path === "photos" || section.path === "catalogue"))) && f.k === "photos"
@@ -2633,6 +3286,8 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
     />;
   });
   const removeMenuImage = async (src) => {
+    if (deletingMenuImage) return;
+    setDeletingMenuImage(src);
     try {
       const prefix = `${DINING_API_ORIGIN}/uploads/`;
       const trimmedSrc = String(src || "").trim();
@@ -2642,10 +3297,12 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           ? trimmedSrc.slice(prefix.length)
           : new URL(trimmedSrc, window.location.origin).pathname.replace(/^\/uploads\//, "");
       const response = await deleteDiningMenuImage(vendorId, imagePath);
-      setData({ ...data, menuImages: (response?.menuImages || []).map(toEventImageUrl) });
+      setData((current) => ({ ...current, menuImages: (response?.menuImages || []).map(toEventImageUrl) }));
       setApiError("");
     } catch (error) {
       setApiError(error.response?.data?.message || error.message || "Unable to delete menu image.");
+    } finally {
+      setDeletingMenuImage("");
     }
   };
   const removePhoto = async (src) => {
@@ -2678,6 +3335,14 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         const visibleIds = (Array.isArray(storedIds) ? storedIds : []).filter((id) => String(id) !== String(photoId));
         localStorage.setItem(eventPhotoVisibleStorageKey, JSON.stringify(visibleIds));
         setSavedEventPhotoPreviews(rows.filter((photo) => visibleIds.includes(String(photo.photoId))).map((photo) => toEventImageUrl(photo.photoPath)));
+      } else if (cat === "store" && section.path === "photos" && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE) {
+        const product = storeProductOptions.find((item) => String(item.productId) === selectedStoreProductId);
+        if (!product) throw new Error("The selected product could not be found.");
+        await updateStoreProduct(product.productId, { ...product, productImage: "" });
+        setStoreProductOptions((current) => current.map((item) => String(item.productId) === selectedStoreProductId
+          ? { ...item, productImage: "" }
+          : item));
+        setData({ photos: [], photoIdsByUrl: {} });
       } else if (cat === "store" && photoId) {
         await deleteStorePhoto(photoId);
         const rows = await getStorePhotos(vendorId);
@@ -2694,7 +3359,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         });
       } else if (photoId) {
         await deletePlayPhoto(photoId, vendorId);
-        const photos = filterCategoryPhotos(await getPlayPhotos(vendorId), cat);
+        const photos = filterPlayPhotosForScope(await getPlayPhotos(vendorId), selectedPlayCourtId);
         setData({
           ...data,
           photos: photos.map((photo) => toPhotoUrl(photo.imagePath)),
@@ -2720,6 +3385,36 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           </select>
         </label>
       )}
+      {cat === "events" && section.path === "photos" && (
+        <label className="vm-event-picker">Event
+          <select value={eventOptions.some((event) => String(event.eventId) === String(selectedEventId)) ? String(selectedEventId) : ""} onChange={(event) => {
+            const eventId = event.target.value;
+            setSelectedEventId(eventId);
+            localStorage.setItem("cityspace_selected_event_id", eventId);
+            setEdit(null);
+          }}>
+            {eventOptions.length
+              ? eventOptions.map((event) => <option key={event.eventId} value={event.eventId}>{event.eventName || event.eventId}</option>)
+              : <option value="" disabled>No events available</option>}
+          </select>
+        </label>
+      )}
+      {cat === "play" && section.path === "photos" && (
+        <label className="vm-event-picker">Court
+          <select value={selectedPlayCourtId} onChange={(event) => { setSelectedPlayCourtId(event.target.value); setEdit(null); }}>
+            <option value={PLAY_VENUE_PHOTO_SCOPE}>Venue gallery</option>
+            {playCourtOptions.map((court) => <option key={court.courtId} value={String(court.courtId)}>{court.courtName || `Court ${court.courtId}`}</option>)}
+          </select>
+        </label>
+      )}
+      {cat === "store" && section.path === "photos" && (
+        <label className="vm-event-picker">Product
+          <select value={selectedStoreProductId} onChange={(event) => { setSelectedStoreProductId(event.target.value); setEdit(null); }}>
+            <option value={STORE_GALLERY_PHOTO_SCOPE}>Store gallery</option>
+            {storeProductOptions.map((product) => <option key={product.productId} value={String(product.productId)}>{product.productName || product.productId}</option>)}
+          </select>
+        </label>
+      )}
       {isList && !edit && !showAllEvents && <button className="vm-btn" onClick={() => {
         const initialDraft = blank(fields);
         if (cat === "activities" && section.path === "slots") {
@@ -2729,7 +3424,11 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       }}><Plus size={15} /> Add</button>}
     </div>
 
-    {apiError && ((cat === "events" && section.path === "photos") || (cat === "activities" && section.path === "listing") || !/status code 404/i.test(String(apiError))) && <p role="alert" className="category-description">{String(apiError)}</p>}
+    {apiError && ((cat === "events" && (section.path === "events" || section.path === "guidelines" || section.path === "photos")) || (cat === "activities" && section.path === "listing") || !/status code 404/i.test(String(apiError))) && <p role="alert" className="category-description">{String(apiError)}</p>}
+    {cat === "events" && section.path === "events" && eventCategoryError && <p role="alert" className="category-description">{eventCategoryError}</p>}
+    {cat === "events" && section.path === "guidelines" && !eventOptionsLoading && eventOptions.length === 0 && !apiError && (
+      <p role="status" className="category-description">No events found. Create an event under My Events before adding guidelines.</p>
+    )}
     {loading && <p className="category-description">Loading settings…</p>}
     {!loading && !isList && (cat === "dining" || cat === "store" || cat === "play") && section.path === "profile" && !editingProfile && savedRestaurantProfile ? (
       <div className="category-table-wrap" style={{ marginTop: 16 }}>
@@ -2775,7 +3474,7 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           {saved && <span className="vm-saved"><Check size={14} /> Changes saved</span>}
         </div>
       </div>
-    ) : !loading && !isList && cat === "events" && section.path === "guidelines" && !editingGuidelines && savedEventGuidelines ? (
+    ) : !loading && !isList && cat === "events" && section.path === "guidelines" && !editingGuidelines && savedEventGuidelines && savedEventGuidelinesEventId === selectedEventId ? (
       <div className="category-table-wrap" style={{ marginTop: 16 }}>
         <table className="category-table">
           <thead>
@@ -2841,12 +3540,14 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
               <tr><th>Day</th><th>Hours</th></tr>
             </thead>
             <tbody>
-              {(savedPlaySection.hours || []).map((row) => (
-                <tr key={row.day}>
-                  <td>{row.day}</td>
-                  <td><strong>{row.closed ? "Closed" : `${row.open} - ${row.close}`}</strong></td>
-                </tr>
-              ))}
+              {[...(savedPlaySection.hours || [])]
+                .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day))
+                .map((row) => (
+                  <tr key={row.day}>
+                    <td>{row.day}</td>
+                    <td><strong>{row.closed ? "Closed" : `${row.open} - ${row.close}`}</strong></td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         ) : (
@@ -2886,21 +3587,41 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
           {saved && <span className="vm-saved"><Check size={14} /> Changes saved</span>}
         </div>
       </div>
+    ) : !loading && cat === "events" && section.path === "guidelines" && (eventOptionsLoading || !selectedEventIsAvailable) ? (
+      eventOptions.length > 0 && !eventOptionsLoading
+        ? <p role="status" className="category-description">Select an event to view or edit its guidelines.</p>
+        : null
     ) : !loading && !isList && <>
       <div className="vm-grid">{form(data, setData)}</div>
       <div className="vm-actions">
-        <button type="button" className="vm-btn vm-primary-btn" disabled={saving} onClick={() => persist(data)}>{saving ? "Saving..." : "Save changes"}</button>
+        <button
+          type="button"
+          className="vm-btn vm-primary-btn"
+          disabled={saving || (cat === "events" && section.path === "guidelines" && (eventOptionsLoading || !selectedEventIsAvailable))}
+          onClick={() => persist(data)}
+        >
+          {saving ? cat === "dining" && section.path === "menu" ? "Uploading..." : "Saving..." : "Save changes"}
+        </button>
         {saved && <span className="vm-saved"><Check size={14} /> Changes saved</span>}
       </div>
       {cat === "dining" && section.path === "menu" && (data.menuImages || []).some((src) => typeof src === "string" && !src.startsWith("data:")) && (
         <div className="vm-saved-section">
           <h4 className="vm-saved-title">Existing Menu Images</h4>
+          {deletingMenuImage && <span className="vm-menu-operation-status" role="status">Deleting menu image...</span>}
           <div className="vm-thumbs vm-menu-saved-thumbs">
             {data.menuImages.filter((src) => typeof src === "string" && !src.startsWith("data:")).map((src, index) => (
               <div key={`${src}-${index}`} className="vm-thumb-card">
                 <img src={src} alt={`Menu image ${index + 1}`} />
-                <button type="button" className="vm-thumb-remove-btn" aria-label={`Delete menu image ${index + 1}`} onClick={() => removeMenuImage(src)}>
-                  <X size={14} />
+                <button
+                  type="button"
+                  className="vm-thumb-remove-btn"
+                  aria-label={deletingMenuImage === src ? `Deleting menu image ${index + 1}` : `Delete menu image ${index + 1}`}
+                  disabled={Boolean(deletingMenuImage)}
+                  onClick={() => removeMenuImage(src)}
+                >
+                  {deletingMenuImage === src
+                    ? <LoaderCircle size={14} className="vm-menu-delete-spinner" />
+                    : <X size={14} />}
                 </button>
               </div>
             ))}
@@ -2909,14 +3630,18 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
       )}
       {cat !== "events" && (section.path === "photos" || section.path === "catalogue") && (data.photos || []).some((src) => typeof src === "string" && !src.startsWith("data:")) && (
         <div className="vm-saved-section">
-          <h4 className="vm-saved-title">{section.path === "catalogue" ? "Existing Catalogue Photos" : "Existing Gallery Photos"}</h4>
+          <h4 className="vm-saved-title">{section.path === "catalogue"
+            ? "Existing Catalogue Photos"
+            : cat === "store" && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE
+              ? "Current Product Photo"
+              : "Existing Gallery Photos"}</h4>
           <div className="vm-thumbs vm-menu-saved-thumbs">
             {data.photos.filter((src) => typeof src === "string" && !src.startsWith("data:")).map((src, index) => {
               const url = cat === "events" || cat === "store" ? src : toPhotoUrl(src);
               return (
                 <div key={`${src}-${index}`} className="vm-thumb-card">
-                  <img src={url} alt={`Gallery photo ${index + 1}`} />
-                  <button type="button" className="vm-thumb-remove-btn" aria-label={`Delete gallery photo ${index + 1}`} onClick={() => removePhoto(src)}>
+                  <img src={url} alt={`${section.path === "catalogue" ? "Catalogue image" : cat === "store" && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE ? "Product photo" : "Gallery photo"} ${index + 1}`} />
+                  <button type="button" className="vm-thumb-remove-btn" aria-label={`Delete ${section.path === "catalogue" ? "catalogue image" : cat === "store" && selectedStoreProductId !== STORE_GALLERY_PHOTO_SCOPE ? "product photo" : "gallery photo"} ${index + 1}`} onClick={() => removePhoto(src)}>
                     <X size={14} />
                   </button>
                 </div>
@@ -2937,17 +3662,34 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
 
     {!loading && isList && !edit && (data.length === 0
       ? null
-      : <div className="category-table-wrap"><table className="category-table">
-        <thead><tr>{showAllEvents && !fields.some((field) => field.k === "event") && <th>Event</th>}{fields.map((f) => <th key={f.k}>{f.l}</th>)}{!showAllEvents && <th />}</tr></thead>
-        <tbody>{data.map((row, i) => <tr key={i}>
+      : <div className={`category-table-wrap${cat === "dining" && section.path === "tables" ? " vm-dining-seating-table" : ""}`}><table className="category-table">
+        <thead><tr>{showAllEvents && !fields.some((field) => field.k === "event") && <th>Event</th>}{fields.map((f) => <th key={f.k} className={cat === "events" && section.path === "events" && f.k === "date" ? "vm-event-date-heading" : undefined}>{cat === "events" && section.path === "events" && f.k === "duration" ? "Duration" : f.l}</th>)}{!showAllEvents && <th>{section.path === "tiers" ? "Actions" : null}</th>}</tr></thead>
+        <tbody>{(cat === "dining" && section.path === "tables"
+          ? data.map((row, originalIndex) => ({ row, originalIndex })).sort((a, b) =>
+              (Number(a.row.seats) || 0) - (Number(b.row.seats) || 0) ||
+              String(a.row.zone || "").localeCompare(String(b.row.zone || "")) ||
+              String(a.row.tableNumber || "").localeCompare(String(b.row.tableNumber || ""), undefined, { numeric: true })
+            )
+          : data.map((row, originalIndex) => ({ row, originalIndex }))
+        ).map(({ row, originalIndex }, i) => <tr key={row.tableId || i}>
           {showAllEvents && !fields.some((field) => field.k === "event") && <td>{eventOptions.find((event) => event.eventId === row.eventId)?.eventName || row.eventId || "—"}</td>}
-          {fields.map((f) => <td key={f.k}>{f.t === "images"
-            ? (Array.isArray(row[f.k]) ? row[f.k] : row[f.k] ? [row[f.k]] : []).map((image, imageIndex) => <img key={`${f.k}-${imageIndex}`} src={image} alt={`${row.name || f.l} ${imageIndex + 1}`} style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 8, display: "inline-block", marginRight: 6 }} />)
-            : show(row[f.k])}</td>)}
-          {!showAllEvents && <td className="vm-row-actions">
-            <button type="button" aria-label="Edit" disabled={saving} onClick={() => setEdit({ index: i, draft: row })}><Pencil size={15} /></button>
-            <button type="button" aria-label="Delete" disabled={saving} onClick={() => persist(data.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
-          </td>}</tr>)}</tbody></table></div>)}
+          {fields.map((f) => <td key={f.k} className={cat === "events" && section.path === "events" && f.k === "date" ? "vm-event-date-cell" : cat === "activities" && section.path === "listing" && f.k === "date" ? "vm-activity-date-cell" : undefined}>{f.t === "images"
+            ? (Array.isArray(row[f.k]) ? row[f.k] : row[f.k] ? [row[f.k]] : []).map((image, imageIndex) => cat === "store" && section.path === "categories"
+              ? <CategoryImage key={`${f.k}-${image}`} src={image} alt={`${row.name || f.l} ${imageIndex + 1}`} className="vm-category-table-image" />
+              : <img key={`${f.k}-${imageIndex}`} src={image} alt={`${row.name || f.l} ${imageIndex + 1}`} style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 8, display: "inline-block", marginRight: 6 }} />)
+            : cat === "events" && section.path === "events" && f.k === "date"
+              ? formatEventDateForDisplay(row[f.k]) || show(row[f.k])
+              : cat === "play" && section.path === "courts" && f.commaSeparated
+                ? formatIndianPrice(row[f.k]) || "—"
+              : show(row[f.k])}</td>)}
+          {!showAllEvents && <>
+            <td className="vm-row-actions vm-action-cell">
+              <button type="button" aria-label="Edit" disabled={saving} onClick={() => setEdit({ index: originalIndex, draft: row })}><Pencil size={15} /></button>
+            </td>
+            <td className="vm-row-actions vm-action-cell">
+              <button type="button" aria-label="Delete" disabled={saving} onClick={() => persist(data.filter((_, j) => j !== originalIndex))}><Trash2 size={15} /></button>
+            </td>
+          </>}</tr>)}</tbody></table></div>)}
 
     {cat === "dining" && section.path === "tables" && (
       <div style={{ marginTop: 28, paddingTop: 24, borderTop: "1px solid rgba(15, 46, 36, 0.08)" }}>
@@ -2972,10 +3714,16 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
             <div className="vm-grid">
               <div className="vm-field">
                 <label>Date</label>
-                <input
-                  type="date"
+                <CalendarDatePicker
                   value={diningSlotEdit.draft.slotDate || ""}
-                  onChange={(e) => setDiningSlotEdit({ ...diningSlotEdit, draft: { ...diningSlotEdit.draft, slotDate: e.target.value } })}
+                  min={getTodayLocalDate()}
+                  max="9999-12-31"
+                  ariaLabel="Choose time slot date"
+                  customCalendar
+                  onChange={(slotDate) => setDiningSlotEdit((current) => current && ({
+                    ...current,
+                    draft: { ...current.draft, slotDate },
+                  }))}
                 />
               </div>
               <div className="vm-field">
@@ -2983,7 +3731,18 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
                 <input
                   type="time"
                   value={diningSlotEdit.draft.startTime || ""}
-                  onChange={(e) => setDiningSlotEdit({ ...diningSlotEdit, draft: { ...diningSlotEdit.draft, startTime: e.target.value } })}
+                  onFocus={() => { startTimeChangeCountRef.current = 0; }}
+                  onChange={(e) => {
+                    const input = e.currentTarget;
+                    setDiningSlotEdit((current) => current && ({
+                      ...current,
+                      draft: { ...current.draft, startTime: input.value },
+                    }));
+                    startTimeChangeCountRef.current += 1;
+                    if (startTimeChangeCountRef.current === 2) {
+                      input.blur();
+                    }
+                  }}
                 />
               </div>
               <div className="vm-field">
@@ -2991,7 +3750,18 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
                 <input
                   type="time"
                   value={diningSlotEdit.draft.endTime || ""}
-                  onChange={(e) => setDiningSlotEdit({ ...diningSlotEdit, draft: { ...diningSlotEdit.draft, endTime: e.target.value } })}
+                  onFocus={() => { endTimeChangeCountRef.current = 0; }}
+                  onChange={(e) => {
+                    const input = e.currentTarget;
+                    setDiningSlotEdit((current) => current && ({
+                      ...current,
+                      draft: { ...current.draft, endTime: input.value },
+                    }));
+                    endTimeChangeCountRef.current += 1;
+                    if (endTimeChangeCountRef.current === 2) {
+                      input.blur();
+                    }
+                  }}
                 />
               </div>
               <div className="vm-field">
@@ -3028,23 +3798,35 @@ export default function ManageSection({ cat, section, vendorId = getVendorId() }
         )}
 
         {!diningSlotEdit && diningSlots.length > 0 && (
-          <div className="category-table-wrap">
+          <div className="category-table-wrap vm-dining-time-slots-table">
             <table className="category-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Start time</th>
-                  <th>End time</th>
+                  <th className="vm-dining-slot-date-column">Date</th>
+                  <th className="vm-dining-slot-start-column">Start time</th>
+                  <th className="vm-dining-slot-end-column">End time</th>
                   <th>Status</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {diningSlots.map((slot, idx) => (
+                {diningSlots
+                  .filter((slot) => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const slotDate = new Date(`${String(slot.slotDate || "").slice(0, 10)}T00:00:00`);
+                    return !Number.isNaN(slotDate.getTime()) && slotDate >= today;
+                  })
+                  .slice()
+                  .sort((a, b) =>
+                    String(a.slotDate || "").localeCompare(String(b.slotDate || "")) ||
+                    String(a.startTime || "").localeCompare(String(b.startTime || ""))
+                  )
+                  .map((slot, idx) => (
                   <tr key={slot.slotId || idx}>
-                    <td>{slot.slotDate || "—"}</td>
-                    <td>{slot.startTime || "—"}</td>
-                    <td>{slot.endTime || "—"}</td>
+                    <td className="vm-dining-slot-date-column">{slot.slotDate || "—"}</td>
+                    <td className="vm-dining-slot-start-column">{slot.startTime || "—"}</td>
+                    <td className="vm-dining-slot-end-column">{slot.endTime || "—"}</td>
                     <td>{slot.status || "ACTIVE"}</td>
                     <td className="vm-row-actions">
                       <button type="button" aria-label="Edit slot" disabled={saving} onClick={() => setDiningSlotEdit({ index: idx, draft: slot })}><Pencil size={15} /></button>

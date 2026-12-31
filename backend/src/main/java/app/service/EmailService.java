@@ -1,12 +1,30 @@
 package app.service;
 
+import app.enums.VerificationType;
+
 public interface EmailService {
 
     void sendOtp(String email, String otp);
 
-    // Send OTP for vendor email verification
+    void sendOtp(String email, String otp, String username);
+
     void sendOtpEmail(String toEmail, String otp);
 
-    // Send password reset email
-    void sendPasswordResetEmail(String toEmail, String resetLink);
+    void sendOtpEmail(
+            String toEmail,
+            String otp,
+            VerificationType verificationType);
+
+    void sendOtpEmail(
+            String toEmail,
+            String otp,
+            String username,
+            VerificationType verificationType);
+
+    void sendPasswordResetEmail(String toEmail, String resetOtp);
+
+    void sendPasswordResetEmail(
+            String toEmail,
+            String resetOtp,
+            String username);
 }
